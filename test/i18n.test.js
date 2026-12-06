@@ -51,6 +51,15 @@ load('src/room-card.js');
 load('src/stats-card.js');
 const { WD } = context;
 
+test('upstream statistics calendar keeps Berlin month and DST boundaries', () => {
+  WD.setLocale({ config: { time_zone: 'Asia/Baghdad' } });
+  const midnight = (month, day) => new WD.ZDate(2026, month, day);
+  assert.equal(midnight(11, 1).toISOString(), '2026-11-30T23:00:00.000Z');
+  assert.equal(new WD.ZDate('2026-11-30T22:59:00Z').getMonth(), 10);
+  assert.equal(midnight(2, 30) - midnight(2, 29), 23 * 3600000);
+  assert.equal(midnight(9, 26) - midnight(9, 25), 25 * 3600000);
+});
+
 test('upstream time tariffs use German hours including both DST offsets', () => {
   const config = { grid_price_ct: 40, grid_price_times: [{ from: 22, to: 6, ct: 25 }] };
   for (const [time, expected] of [['2026-11-26T04:30:00Z', 0.25], ['2026-11-26T05:30:00Z', 0.4], ['2026-07-26T03:30:00Z', 0.25], ['2026-07-26T04:30:00Z', 0.4]]) {
@@ -63,7 +72,7 @@ test('consumer balance includes both PV plants without counting an identical sou
   for (const second of ['p2', 'p1']) {
     const c = new Card(); c._render = () => {}; let request;
     c._c = { rooms: [{ devices: [{ energy: 'device' }] }], home_energy: { pv: 'p1', pv2: second, import: 'i', export: 'e' } };
-    c._hass = { states: {}, callWS: async (r) => { request = r; return Object.fromEntries(Object.entries({ p1: 2, p2: 3, i: 4, e: 1, device: 2 }).map(([id, change]) => [id, [{ start: 0, change }]])); } };
+    c._hass = { states: {}, callWS: async (r) => { request = r; return Object.fromEntries(Object.entries({ p1: 2, p2: 3, i: 4, e: 1, device: 2 }).map(([id, change]) => [id, [{ start: +new WD.Date().setHours(0, 0, 0, 0), change }]])); } };
     await c._loadEnergy();
     assert.equal(c._home, second === 'p2' ? 8 : 5);
     assert.equal(c._gridk.device, second === 'p2' ? 1 : 1.6);

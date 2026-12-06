@@ -1,5 +1,98 @@
 # Änderungsprotokoll
 
+## 0.49.22-wekog.1
+- Originalversion 0.49.22 mit der Korrektur für den Jahresverbrauch übernommen.
+- Statistik verwendet die Kalenderlogik des Originals mit Europe/Berlin. Die deutsche Uhr und Abrechnungsgrenzen der übrigen Karten bleiben erhalten.
+
+## 0.49.22
+- **Fehler behoben, Geräte: Zeitraum „Jahr“ zeigte fast den ganzen Zählerstand ([#143](https://github.com/msucimaker3112/energy-cockpit/issues/143), Meldung von PV-Joe27):** Bei „Jahr“ fragt die Karte die Statistik ab 1. Januar in Tagesschritten ab. Home Assistant liefert für den ersten Abschnitt einer Abfrage nicht immer einen sauberen Startwert und gibt dann den ganzen Zählerstand als Änderung zurück. Bei Geräten mit langlaufendem Energiezähler stand deshalb statt dem Verbrauch seit 1. Januar fast der Zählerstand in der Karte, und „Dieses Jahr gemessen“ war entsprechend zu hoch. Die Karte beginnt die Abfrage jetzt früher und verwirft den unsicheren ersten Abschnitt. Heute, Woche und Monat sind unverändert.
+
+## 0.49.21
+- **Fehler behoben, Statistik: leere Batterie-Kacheln ohne Batterie ([#137](https://github.com/msucimaker3112/energy-cockpit/issues/137), Meldung von stepmarc):** Die Fußzeile der Statistik-Karte zeigte „Batterie – Wirkungsgrad“, „Batteriezyklen – Gesamt“ und „Batterie – Temperatur“ immer, auch ohne Batterie, dann jeweils mit einem Strich. Jede Kachel erscheint jetzt nur noch, wenn ihre Daten eingetragen sind: der Wirkungsgrad mit `battery_charge_total` und `battery_discharge_total`, die Zyklen mit `battery_charge_total` und `battery_capacity_kwh`, die Temperatur mit `battery_temp`. Wer eine Batterie eingetragen hat, sieht alles wie bisher.
+
+## 0.49.20
+- **Assistent: Hilfetexte zu „Autarkie heute“ ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Frage von smartmatic):** Die Kachel „Autarkie heute“ zeigt einen Strich, wenn „Tagesertrag (kWh)“ im Schritt Solar oder „Netzbezug heute (kWh)“ im Schritt Netz fehlt. Beide Felder sind optional und hatten keinen Hilfetext, wer nur die Vorschläge übernahm, bekam deshalb nie einen Wert. Beide Felder sagen das jetzt. Im Schritt Batterie steht, dass die Karte dort nichts automatisch vorschlägt und die Batterie ohne Sensor fehlt. Es ändert sich nur Text im Editor, keine Anzeige und keine Rechnung.
+- **Dokumentation:** Neue Seite „Häufige Fragen“ ([docs/FAQ.md](docs/FAQ.md)), verlinkt aus README, Installationsanleitung und Issue-Vorlage.
+
+## 0.49.19
+- **Fehler behoben, Geräte: ein einzelner Raum nutzte auf dem Handy nur die halbe Breite ([#120](https://github.com/msucimaker3112/energy-cockpit/issues/120), Meldung von Merlin1956):** Unter 700 px Breite legt die Geräte-Karte die Räume in zwei Spalten. Gab es nur einen Raum, blieb die zweite Spalte leer, und die Kachel war halb so breit, sodass Namen und Werte abgeschnitten wurden. Ein einzelner Raum füllt jetzt die ganze Breite. Bei zwei oder mehr Räumen und in den breiteren Ansichten ändert sich nichts.
+- **Dokumentation:** Bei `standby_w` steht, dass der Wert `0` den Standby-Hinweis abschaltet ([#135](https://github.com/msucimaker3112/energy-cockpit/issues/135)).
+
+## 0.49.18
+- **Fehler behoben, Statistik: Monate und Tage verschoben, wenn das Gerät in einer anderen Zeitzone liegt ([#132](https://github.com/msucimaker3112/energy-cockpit/issues/132), Meldung und Analyse von bbrand-ai):** Home Assistant teilt die Monats- und Tageswerte nach seiner eigenen Zeitzone ein, die Karte ordnete sie nach der Zeitzone des Geräts zu. Lag das Gerät westlich von Home Assistant (zum Beispiel ein Handy in New York bei Home Assistant in Berlin), stand jeder Balken im Diagramm „Solarertrag pro Monat“ einen Monat zu früh, der laufende Monat fiel heraus, und der Rekordtag lag einen Tag daneben. Liegt das Gerät östlich, passierte das Umgekehrte. Die Statistik-Karte rechnet Monate, Tage und Stunden jetzt in der Zeitzone von Home Assistant, auch die Nächte der Grundlast. Stimmen Gerät und Home Assistant überein, läuft alles wie bisher. Die Karten Energiefluss, Geräte und Räume sind in dieser Version nicht geändert.
+
+## 0.49.17
+- **Fehler behoben, Statistik: Jahr und Gesamt leer ohne Einspeisezähler ([#133](https://github.com/msucimaker3112/energy-cockpit/issues/133), Meldung von bbrand-ai):** `grid_export_total` ist optional und zählt dann als 0 kWh. Die Prüfung, welche Monate vollständig sind, verlangte trotzdem einen Einspeisewert. Ohne Einspeisezähler galt deshalb kein Monat als vollständig, und unter „Jahr“ und „Gesamt“ standen Solar-Ersparnis, Einspeiseerlös, Stromkosten und Autarkie auf „keine Daten“. Jetzt wird die Einspeisung nur geprüft, wenn ein Einspeisezähler eingetragen ist. Ein Dummy-Sensor ist nicht mehr nötig.
+
+## 0.49.16
+- **Fehler behoben, Statistik: Hinweis bei „Kosten pro Verbraucher“ für frühere Monate ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Hinweis von smartmatic):** Wählt man mit `month_select` einen früheren Monat (oder bei `long_term` ein früheres Jahr), zeigt „Kosten pro Verbraucher“ nur Striche, weil es diese Werte nur für Heute, Woche, den laufenden Monat und das laufende Jahr gibt. Der Hinweis dort nannte „Monat“ als vorhanden und war damit irreführend. Er sagt jetzt, dass es für frühere Monate und Jahre keine Werte gibt. Die Werte selbst ändern sich nicht.
+
+## 0.49.15
+- **Fehler behoben, Statistik: Monat und Jahr lagen bis zu eine Stunde hinter „Heute“ ([#109](https://github.com/msucimaker3112/energy-cockpit/issues/109), Meldung von Wunni73):** Die Monatswerte kommen aus der Statistik von Home Assistant, und die endet bei der letzten vollen Stunde. „Heute“ zählte die laufende Stunde schon mit. Am Monatsersten stand deshalb der Tag über dem Monat. Jetzt zählen laufender Monat, laufendes Jahr und Gesamt die laufende Stunde ebenfalls mit, auch bei den Geldwerten. Ein früherer Monat oder ein früheres Jahr bleibt unverändert, ebenso Diagramm, Jahresbudget und „Kosten pro Verbraucher“.
+
+## 0.49.14
+- **Fehler behoben, Kosten pro Verbraucher: Netzstrom für die Batterie fehlte ([#127](https://github.com/msucimaker3112/energy-cockpit/issues/127), Meldung von MichaelHeissner):** Lud die Batterie aus dem Netz und lag der Bezug über dem Hausverbrauch, tauchte dieser Teil nirgends auf. Er steht jetzt oben als Feld „davon Netzladung Batterie“ mit kWh und Kosten und zählt in der Netzkosten-Summe mit. Ohne Netzladung ändert sich nichts. Die Werte der Verbraucher bleiben gleich.
+
+## 0.49.13
+- **Statistik lädt die Vergangenheit in Etappen ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Nach den aktuellen Werten kommen zuerst die Monate dieses Jahres, dann die Vorjahre, zuletzt die Stundenwerte des Jahres für „Kosten pro Verbraucher“ und CO₂. Jahr-Reiter, Balken, Rekordtag und das gleichmäßige Jahresbudget sind dadurch deutlich früher da. Die Werte selbst ändern sich nicht.
+
+## 0.49.12
+- **Statistik: aktuelle Werte sofort, die Vergangenheit folgt ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Bisher wartete die Karte, bis alle Werte seit Beginn berechnet waren, bei langen Historien eine Minute und mehr. Jetzt lädt sie zuerst Heute, diesen und den letzten Monat und zeigt sie an. Jahr, Gesamt, ältere Balken, Jahresbudget und die Amortisationsprognose zeigen so lange „Vergangenheit lädt …“.
+- **Abgeschlossene Zeiträume werden je Gerät gemerkt:** Sie liegen im Speicher des Browsers, auch über einen Neustart der App hinaus, und werden einmal am Tag still im Hintergrund erneuert. Nach einem Update, nach einer geänderten Karte und zum Monatswechsel werden sie neu geholt. Die Rechenwege sind unverändert.
+
+## 0.49.11
+- **Statistik zeigt, was gerade geladen wird ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Dauert das Laden, steht unter der Überschrift zum Beispiel „Lädt: 3/6 · 12 s · Monatswerte“. Hat es länger als 10 Sekunden gedauert, bleibt kurz stehen, welcher Teil am längsten brauchte. Bei schnellem Laden erscheint nichts.
+- **Statistik beim erneuten Öffnen sofort da ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Wechselst du die Ansicht und kommst zurück, zeigt die Karte sofort die Werte vom letzten Besuch desselben Tages und ersetzt sie, sobald die frischen Daten geladen sind. Das erste Öffnen nach einem Neuladen der Seite dauert bei langen Historien weiterhin.
+
+## 0.49.10
+- **Fehler behoben, Statistik mit großer Schrift ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Meldung von PV-Joe):** Auf Tabletbreite ragten die Geldkacheln rechts aus der Karte. Passen sie nicht nebeneinander, stehen sie jetzt zu zweit, am Handy untereinander. Ohne vergrößerte Schrift und wo sie bisher passten, ändert sich nichts.
+- **Statistik lädt beim erneuten Öffnen schneller ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), PV-Joe und smartmatic):** Frühere Jahre bei stundengenauen Preisen und die CO₂-Werte früherer Monate wurden bei jedem Besuch neu geladen, die Kosten pro Verbraucher nach jeder Preisänderung. Jetzt merkt sich die Karte sie, bis die Seite neu geladen wird. Kosten pro Verbraucher und CO₂ laden außerdem gleichzeitig. Der allererste Aufbau bleibt bei langen Historien ähnlich lang.
+
+## 0.49.9
+- **Fehler behoben, Einrichtungsassistent:** Die Vorschläge griffen schon bei einem einzelnen Stichwort und lagen teils völlig daneben, zum Beispiel die Batterie als PV-Leistung, der Kühlschrank als Netzbezug oder ein Handy-Akku als Ladestand. Jetzt muss ein Sensor zum Feld passen: Wechselrichter, Netzzähler, Speicher und Verbraucher werden auseinandergehalten, Tages-, Monats- und Gesamtzähler ebenso. Passt nichts sicher, gibt es lieber keinen Vorschlag. Die Auswahlliste bleibt vollständig, bestehende Karten ändern sich nicht.
+- **Fehler behoben, Geräte & Verbrauch:** „Räume und Geräte aus Bereichen vorschlagen“ übernimmt Wechselrichter, Netzzähler und Speicher nicht mehr als Verbraucher.
+
+## 0.49.8
+- **Energiefluss, große Schrift am Tablet ohne Scrollen (optional, `compact: info`, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Anlass smartmatic):** Die flache Anordnung der Kurzansicht mit allen Zeilen in den Kacheln und größeren Zahlen. Im Editor unter „Kurzansicht“: „Immer, mit Zusatzinfos (Tablet)“. Ohne die Auswahl ändert sich nichts.
+- **3D-Ansicht mit großer Schrift am Tablet ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95), Rückmeldung von smartmatic):** Das Bild blieb über dem Text stehen, obwohl die Kachel nach dem Einpassen breit genug war. Jetzt wird bei der endgültigen Breite neu entschieden, die Kacheln werden niedriger. Ohne vergrößerte Schrift und am Handy ändert sich nichts.
+- **Fehler behoben, Geräte & Verbrauch:** Bei Geräten ohne Schalter (nur Leistungssensor) stand „seit 1 min“, obwohl sie viel länger liefen. Dort steht jetzt „an“.
+- **Fehler behoben, Kurzansicht:** Zwischen zwei Speichern war die Lücke mehr als doppelt so groß wie zwischen den anderen Kacheln.
+
+## 0.49.7
+- **3D-Ansicht mit großer Schrift ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Wurde eine Kachel etwas zu schmal für das mitgewachsene Bild, rutschte das Bild sofort über den Text und die Kachel wurde fast doppelt so hoch. Jetzt bleibt das Bild zuerst kleiner neben dem Text, wenn dort nachgemessen alles hineinpasst. Erst danach steht es wie bisher darüber. Ohne vergrößerte Schrift ändert sich nichts.
+
+## 0.49.6
+- **Fehler behoben, Energiefluss am Handy (Meldung von HAGr6, [#119](https://github.com/msucimaker3112/energy-cockpit/issues/119)):** Beim Einpassen auf die Bildschirmhöhe standen bis zu vier Verbraucher-Kacheln schmal nebeneinander, die Namen brachen mitten im Wort. Ist die Karte am Handy mit „Textgröße“ groß oder sehr groß schon auf die kleinste Stufe verkleinert, stehen jetzt höchstens zwei Verbraucher pro Reihe. Dabei wird nichts anderes kleiner, die Karte wird nur etwas höher. In allen anderen Fällen sowie auf Tablet und PC bleibt alles wie bisher.
+
+## 0.49.5
+- **Fehler behoben, Energiefluss am Handy ([#119](https://github.com/msucimaker3112/energy-cockpit/issues/119)):** Die Änderung aus 0.49.4 wird zurückgenommen. Sie machte die Kacheln für Solar, Netz und Batterie schmal, Texte wurden abgeschnitten, und `fit_screen` wirkte am Handy nicht mehr. Das Einpassen verhält sich wieder wie in 0.49.3 und früher.
+
+## 0.49.4
+- **Fehler behoben, Energiefluss am Handy (Meldung von HAGr6, [#119](https://github.com/msucimaker3112/energy-cockpit/issues/119)):** Beim Einpassen auf die Bildschirmhöhe (`fit_screen`) wurden die Kacheln der Verbraucher zu viert nebeneinander gequetscht und kaum lesbar. Muss die Karte dafür am Handy unter 80 % schrumpfen, bleibt sie jetzt in voller Größe und lässt sich scrollen.
+- **Statistik, CO₂-Kachel (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** „kg“ und „%“ in der Farbe des Werts. Das „?“ nennt die Integration Electricity Maps mit Link zur Anleitung, ebenso der Einrichtungsassistent.
+
+## 0.49.3
+- **Statistik, Textgröße am Tablet (Meldung von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Mit größerer „Textgröße“ verkleinerte die Karte alles wieder, sobald sie vollständig geladen war, weil sie auf eine Bildschirmhöhe eingepasst wurde. Jetzt bleibt die Größe, und die Seite lässt sich scrollen. Wer das Einpassen behalten will, setzt `fit_screen: true`.
+- **Statistik, CO₂-Werte:** so groß wie die anderen Werte (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).
+
+## 0.49.2
+- **Statistik, schnellerer Aufbau:** Mit „Kosten pro Verbraucher“ blieb die ganze Seite leer, bis alle Stundenwerte des Jahres geladen waren. Jetzt erscheinen Kacheln und Diagramm sofort, die Kosten pro Verbraucher folgen („Wird geladen …“). Die abgeschlossenen Monate merkt sich die Karte, bis die Seite neu geladen wird, ein erneuter Besuch geht deshalb viel schneller. Mit Stundenpreisen (`hourly_pricing`, `grid_price_times`) warten die Geldwerte weiterhin auf die Stunden.
+
+## 0.49.1
+- **Statistik, CO₂-Kachel (Wunsch von PV-Joe, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** Kürzere Titel („Netzbezug“, „Ersparnis“, „Fossil“), alle Werte in einer Zeile auch am Handy, farbige Werte (fossil bis 20 % grün, bis 50 % gelb, darüber rot) und ein „?“ mit der Erklärung.
+- **Statistik, Grundlast nach Netzbezug gewichtet (optional, `baseload_avg_price: import` und `baseload_import_entity`, Beitrag von abbabubba, [#121](https://github.com/msucimaker3112/energy-cockpit/pull/121)):** Jede Stunde zählt so stark, wie in ihr Strom bezogen wurde.
+- **Energiefluss, Preis-Sensor je Verbraucher im Editor ([#120](https://github.com/msucimaker3112/energy-cockpit/issues/120)):** `consumers[].price` steht jetzt unter „Alle Felder“ und in der Anleitung.
+
+## 0.49.0
+- **Statistik, Grundlast zum Durchschnittspreis (optional, `baseload_avg_price`, Beitrag von abbabubba, [#113](https://github.com/msucimaker3112/energy-cockpit/pull/113)):** Bei Zeittarifen rechnet die Kachel die Jahreskosten mit dem Mittel der Stundenpreise der letzten 7 Tage, nicht mit dem Preis der aktuellen Stunde.
+- **Statistik, Monat antippen (optional, `month_select`, [#117](https://github.com/msucimaker3112/energy-cockpit/issues/117)):** Die Geldkacheln zeigen den angetippten Monat.
+- **CO₂ (optional, `co2_intensity` und `co2_fossil` in der Statistik, `grid.co2_intensity` und `grid.co2_fossil` im Energiefluss, Wunsch von PV-Joe, [#115](https://github.com/msucimaker3112/energy-cockpit/issues/115)):** CO₂ aus dem Netzbezug, durch Solar vermiedene Menge und fossiler Anteil; im Energiefluss CO₂ pro Stunde beim Bezug.
+- **Energiefluss, Watt je kWp (optional, `pv.show_wkwp`, `pv2.show_wkwp`, Wunsch von PV-Joe, [#114](https://github.com/msucimaker3112/energy-cockpit/issues/114)):** Zusätzlich zu den Prozent.
+- **Statistik, „Nicht erfasst“ bei den Kosten pro Verbraucher (optional, `cost_rest`, [#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)).**
+- **Statistik, Fußzeile ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** „Solar gesamt“ steht jetzt an erster Stelle, danach „Rekordtag“. Die Batterietemperatur lässt sich mit `hide: [battery_temp]` ausblenden.
+- **Texte und Schrift ([#95](https://github.com/msucimaker3112/energy-cockpit/issues/95)):** „davon Grundpreis“ heißt jetzt „Anteil Grundpreis“. Die Uhrzeit im Energiefluss ist so groß wie die Überschrift.
+- **Tests:** `test/v0490.html` und `test/stats-baseload.html`.
+
 ## 0.48.0-wekog.1
 - Upstream 0.46.0, 0.47.0 und 0.48.0 übernommen; Originalgestaltung und neue Einstellungsfelder bleiben erhalten.
 - Feste deutsche Kalenderzeit, Ferraris-Bilanz und beide PV-Quellen der Verbraucherkarte bleiben erhalten.

@@ -1,6 +1,6 @@
 # Fork: deutsche Zeit und Ferraris-Bilanz
 
-Dieser Fork basiert auf msucimaker3112/energy-cockpit v0.48.0. Die ursprüngliche MIT-Lizenz und Autorenhinweise bleiben erhalten.
+Dieser Fork basiert auf msucimaker3112/energy-cockpit v0.49.22. Die ursprüngliche MIT-Lizenz und Autorenhinweise bleiben erhalten.
 
 ## Installation
 
@@ -8,7 +8,7 @@ Im Home-Assistant-Marketplace/HACS das benutzerdefinierte Repository `wekog/ener
 
 ## Feste deutsche Zeit
 
-Kalendertage, Zeitbeschriftungen und Statistikabfragen der Karten verwenden `Europe/Berlin`, einschließlich Sommerzeit. Der Standort und die Zeitzone des Browsers ändern die Tagesgrenzen nicht. Home Assistant sollte ebenfalls auf `Europe/Berlin` eingestellt sein, damit serverseitige Tagesstatistiken dazu passen. Die globale JavaScript-Date-Klasse anderer Karten wird nicht verändert.
+Kalendertage, Zeitbeschriftungen und Statistikabfragen der Karten verwenden `Europe/Berlin`, einschließlich Sommerzeit. Der Standort und die Zeitzone des Browsers ändern die Tagesgrenzen nicht. Home Assistant sollte ebenfalls auf `Europe/Berlin` eingestellt sein, damit serverseitige Tagesstatistiken dazu passen. Die Statistik nutzt die Kalenderlogik des Originals mit fest vorgegebener Zone. Für die sichtbare Uhr und die anderen Karten bleibt die eigene Zeitlogik nötig. Die globale JavaScript-Date-Klasse bleibt unangetastet.
 
 ## Zusätzliche Karte
 

@@ -5,12 +5,26 @@ Dauer: etwa 10 Minuten. Du brauchst Administratorrechte in Home Assistant.
 ## 1. Voraussetzungen prüfen
 
 - **Home Assistant** in einer aktuellen Version (Karten sind auf aktuellen Versionen entwickelt und getestet).
-- **HACS** ist installiert (https://hacs.xyz). Ohne HACS gehe zu "Manuelle Installation".
+- Ab Home Assistant 2026.11 ist der **Marketplace** (früher HACS) eingebaut. Bis 2026.10 brauchst du **HACS** (https://hacs.xyz). Ohne beides gehe zu "Manuelle Installation". Deine Version steht unter *Einstellungen → Info*.
 - Ein **Dashboard**, in dem du Karten hinzufügen darfst.
 
-## 2. Installation mit HACS (empfohlen)
+## 2. Installation (empfohlen)
 
-Energy-Cockpit ist seit November 2026 im offiziellen HACS-Store.
+Energy-Cockpit steht im offiziellen Katalog, den Marketplace und HACS gemeinsam nutzen.
+
+### Ab Home Assistant 2026.11: Marketplace
+
+HACS heißt jetzt **Marketplace** und ist eingebaut. Es lässt sich dort nicht mehr getrennt installieren. Wer HACS schon hatte, wird beim Update automatisch umgezogen, installierte Karten bleiben.
+
+1. **Einstellungen → Marketplace** öffnen (nur als Administrator).
+2. Beim ersten Öffnen den Hinweis zu Community-Inhalten lesen und bestätigen. Vorher kann nichts installiert werden.
+3. Nach **energy-cockpit** suchen und den Eintrag öffnen.
+4. **Installieren** und bestätigen.
+5. Browser neu laden: **Strg + F5** (Mac: Cmd + Shift + R). Bei der Home-Assistant-App: App ganz neu starten.
+
+Die Ressource legt der Marketplace automatisch an (Ordner `www/community/`, Adresse `/local/community/…`). Ein alter Eintrag mit `/hacsfiles/…` funktioniert weiter.
+
+### Bis Home Assistant 2026.10: HACS
 
 1. In Home Assistant **HACS** öffnen.
 2. In der Suche **energy-cockpit** eingeben und den Eintrag öffnen.
@@ -44,7 +58,7 @@ Falls der Menüpunkt "Ressourcen" fehlt: In deinem Profil den **erweiterten Modu
 
 **Tipp:** Für Wandtablets die Ansicht auf den Typ **Panel** (eine Karte, volle Breite) stellen. Die Karten füllen dann die ganze Bildschirmhöhe.
 
-**Tipp: Vollbild ohne Seitenleiste und Kopfzeile (Wandtablet, Fernseher).** Das kann das Energy-Cockpit nicht selbst, aber die HACS-Erweiterung **Kiosk Mode** (von NemesisRE) macht es. Nach der Installation hängst du `?kiosk` an die Adresse des Dashboards, zum Beispiel `http://homeassistant.local:8123/lovelace/0?kiosk`. Nur die Seitenleiste ausblenden: `?hide_sidebar`. Nur die Kopfzeile: `?hide_header`. Zum Bearbeiten rufst du die Adresse einfach ohne den Parameter auf. Die Adresse mit dem Parameter speicherst du als Startseite im Browser oder in der Kiosk-App des Tablets. (Ohne zusätzliche Erweiterung geht nur die Seitenleiste: Profil → „Seitenleiste immer ausblenden“, das gilt dann pro Gerät.)
+**Tipp: Vollbild ohne Seitenleiste und Kopfzeile (Wandtablet, Fernseher).** Das kann das Energy-Cockpit nicht selbst, aber die Community-Erweiterung **Kiosk Mode** (von NemesisRE) macht es. Nach der Installation hängst du `?kiosk` an die Adresse des Dashboards, zum Beispiel `http://homeassistant.local:8123/lovelace/0?kiosk`. Nur die Seitenleiste ausblenden: `?hide_sidebar`. Nur die Kopfzeile: `?hide_header`. Zum Bearbeiten rufst du die Adresse einfach ohne den Parameter auf. Die Adresse mit dem Parameter speicherst du als Startseite im Browser oder in der Kiosk-App des Tablets. (Ohne zusätzliche Erweiterung geht nur die Seitenleiste: Profil → „Seitenleiste immer ausblenden“, das gilt dann pro Gerät.)
 
 ## 5. Einrichtungsassistent
 
@@ -63,9 +77,9 @@ Beim ersten Hinzufügen einer Karte (oder über **Bearbeiten** an einer noch lee
 
 | Schritt | Aufgabe |
 |---|---|
-| 1. Solar | PV-Leistung wählen (W oder kW). Tagesertrag und Prognose sind optional. Zählt der Tagesertrag ohne Batterie-Ladung, gibt es dafür einen eigenen Schalter. Mit einer zweiten Anlage (zum Beispiel Balkonkraftwerk) bekommt sie eine eigene Kachel; die Bilanz rechnet mit der Summe. |
-| 2. Netz | Netzleistung wählen. Wird Bezug als Einspeisung angezeigt: **Vorzeichen umkehren**. Unten gibt es optional einen **zweiten Netzzähler** (zum Beispiel eine Wärmepumpe mit eigenem Zähler und Tarif) mit Name und Preis. |
-| 3. Batterie | Leistung und Ladestand wählen. Ohne Batterie überspringen. |
+| 1. Solar | PV-Leistung wählen (W oder kW). Tagesertrag und Prognose sind optional, aber der Tagesertrag ist zusammen mit „Netzbezug heute“ nötig für die Kachel „Autarkie heute“ (ohne beide steht dort ein Strich). Zählt der Tagesertrag ohne Batterie-Ladung, gibt es dafür einen eigenen Schalter. Mit einer zweiten Anlage (zum Beispiel Balkonkraftwerk) bekommt sie eine eigene Kachel; die Bilanz rechnet mit der Summe. |
+| 2. Netz | Netzleistung wählen. „Netzbezug heute (kWh)“ ist optional, braucht aber „Autarkie heute“. Wird Bezug als Einspeisung angezeigt: **Vorzeichen umkehren**. Unten gibt es optional einen **zweiten Netzzähler** (zum Beispiel eine Wärmepumpe mit eigenem Zähler und Tarif) mit Name und Preis. |
+| 3. Batterie | Leistung und Ladestand aus der Liste wählen (hier gibt es keinen automatischen Vorschlag). Ohne Batterie überspringen. Wer den Schritt überspringt, sieht keine Batterie. |
 | 4. Weitere Speicher | Optional. Hast du mehr als einen Speicher, trägst du hier den zweiten und dritten ein, jeder bekommt eine eigene Kachel. |
 | 5. Haus | Optional. Ohne Angabe wird der Hausverbrauch berechnet. |
 | 6. Verbraucher | Einzelverbraucher mit eigenem Leistungssensor hinzufügen (Wärmepumpe, Wallbox, ...). Hier wählst du auch, ob jede Gruppe eine eigene Linie bekommt oder eine Sammel-Linie den ganzen Bereich speist. |
@@ -158,14 +172,17 @@ Der **Strompreis** (`grid_price` oder `grid_price_ct`) schaltet Kostenangaben fr
 
 ## 7. Aktualisieren
 
-- **HACS:** Bei einer neuen Version erscheint unter *HACS* ein Hinweis, **Aktualisieren** klicken, danach Strg + F5.
+- **Marketplace (ab 2026.11):** Neue Versionen erscheinen unter *Einstellungen → Updates*. Installieren, danach Strg + F5.
+- **HACS (bis 2026.10):** Bei einer neuen Version erscheint unter *HACS* ein Hinweis, **Aktualisieren** klicken, danach Strg + F5.
 - **Manuell:** Datei in `www` ersetzen, Strg + F5. Falls der Browser die alte Datei zeigt, an die Ressourcen-URL `?v=2` anhängen.
 
 ## 8. Deinstallation
 
-HACS: Eintrag öffnen → ⋮ → **Entfernen**. Manuell: Ressource löschen und Datei aus `www` entfernen. Danach die Karten aus den Dashboards entfernen.
+Marketplace: Eintrag unter *Einstellungen → Marketplace* öffnen → ⋮ → **Deinstallieren**. HACS: Eintrag öffnen → ⋮ → **Entfernen**. Manuell: Ressource löschen und Datei aus `www` entfernen. Danach die Karten aus den Dashboards entfernen.
 
 ## Fehlerbehebung
+
+Kurze Antworten auf die häufigsten Fragen stehen auch in den [häufigen Fragen](FAQ.md).
 
 | Problem | Ursache und Lösung |
 |---|---|

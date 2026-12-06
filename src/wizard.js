@@ -17,6 +17,8 @@
       // Prognose: Leistung in W/kW oder Tagesprognose in kWh (zum Beispiel Forecast.Solar "Energie Produktion heute")
       else if (kind === 'forecast') ok = dom === 'sensor' && (POWER_UNITS.indexOf(u) >= 0 || ENERGY_UNITS.indexOf(u) >= 0 || dc === 'power' || dc === 'energy');
       else if (kind === 'percent') ok = (dom === 'sensor' || dom === 'number') && (u === '%' || dc === 'battery');
+      // CO2-Intensitaet (#115), zum Beispiel Electricity Maps: g CO2eq/kWh
+      else if (kind === 'co2') ok = dom === 'sensor' && /co2|co₂/i.test(u);
       else if (kind === 'temp') ok = dom === 'sensor' && (u === '°C' || dc === 'temperature');
       else if (kind === 'price') ok = (dom === 'input_number' || dom === 'sensor' || dom === 'number') && (/\/\s*kWh|ct|€|eur/i.test(u) || /preis|price|tarif|verg/i.test(id + ' ' + (a.friendly_name || '')));
       else if (kind === 'money') ok = (dom === 'input_number' || dom === 'sensor' || dom === 'number') && (/€|eur/i.test(u) || /anschaff|invest|kosten|cost/i.test(id + ' ' + (a.friendly_name || '')));
@@ -39,6 +41,71 @@
     let s = 0;
     (hints || []).forEach((re, i) => { if (re.test(t)) s += 10 - i; });
     return s;
+  };
+
+  // Welche Sensoren duerfen ueberhaupt als Vorschlag erscheinen? Ein einzelnes Stichwort ("Leistung", "Solar") reicht nicht:
+  // Lieber kein Vorschlag als ein falscher (Batterie als PV, Kuehlschrank als Netzbezug). Die Auswahlliste bleibt vollstaendig
+  const X = {
+    phone: /iphone|ipad|phone|handy|watch|tablet|t[uü]e?r|fenster|motion|bewegung|fernbedien|remote|thermostat|rauchmelder|tablet|notetab/,
+    dev: /k[uü]e?hlschrank|gefrier|wasch|trockner|sp[uü]e?l|licht|lampe|steckdose|fernseh|computer|pumpe|boiler|herd|ofen|kaffee|wallbox|heizstab/,
+    bat: /batter|akku|speicher|storage|byd|powerwall|b2500|marstek|solarbank|solix|pylontech|luna/,
+    grid: /grid|netz|smart.?meter|power.?meter|stromz|z[aä]e?hler|bezug|einspeis|import|export|feed.?in/,
+    pv: /pv|solar|photovolt|balkon|bkw|mppt/,
+    total: /gesamt|total|lifetime|insgesamt/,
+    day: /t[aä]e?glich|tages|daily|today|heute|(^|[ _.])day($|[ _.])|(^|[ _.])tag($|[ _.])/,
+    out: /export|einspeis|feed.?in|returned|produced|sold|r[uü]e?ckliefer/,
+    inn: /import|bezug|consum|verbrauch|purchase|bought/,
+    dis: /entlad|discharg/,
+    load: /load|haus|home|house|verbrauch|consumption/,
+    fc: /forecast|prognose|solcast|tomorrow|morgen|estimate|gesch[aä]e?tzt/,
+    car: /(^|[ _.])(ev|eqa|evcc)($|[ _.])|wallbox|charger|fahrzeug/,
+    period: /monat|month|woche|week|jahr|year|stunde|st[uü]e?ndlich|hour|gestern|yesterday|spitze|peak/,
+  };
+  const fits = (e, path) => {
+    const raw = (e.id + ' ' + e.name).toLowerCase();
+    // "SolarNet" ist der Name der Fronius-Schnittstelle und steht bei Netz, Haus und Batterie genauso davor
+    const t = raw.replace(/solar_?net/g, '');
+    const is = (k) => X[k].test(t);
+    const no = (...k) => !k.some(is);
+    const p = String(path || '').replace(/\.\d+\./, '.');
+    // Auto und Wallbox sind nie Anlage, Zaehler oder Speicher
+    if (/^(pv|pv2|grid|home|home_energy|battery|batteries)(\.|$)|^(pv|import|export|charge|discharge)_today$|_total$|^home_power$/.test(p) && is('car')) return false;
+    // Fuer Leistung, "heute" und Gesamt zaehlen keine Monats-, Stunden- oder Spitzenwerte
+    if (!/forecast|price|feed|advance|investment|soc|temp/.test(p) && is('period')) return false;
+    // Einzelne Straenge, Phasen und berechnete Teilwerte sind nicht die Anlage
+    if (/^(pv\.entity|grid\.entity|home\.entity|home_power)$/.test(p) && /strang|string|phase|[uü]e?berschuss|eigenverbrauch|bekannt|rest[ _]|korrigiert/.test(t)) return false;
+    if (/^(pv_total|home_energy\.pv)$/.test(p) && /dc.?(input|eingang)|gesamte dc/.test(t)) return false;
+    // Prognosen nur aus Prognose-Sensoren, getrennte Richtungen nur mit passendem Wort (nie der gemeinsame Sensor)
+    if (/forecast/.test(p)) return X.fc.test(t) && no('total', 'bat', 'dev');
+    if (p === 'grid2_total' || p === 'grid2.entity') return /w[aä]e?rme|heiz|w[pä]rmepumpe|zweit|grid.?2|netz.?2|z[aä]e?hler.?2/.test(t);
+    const both = /lade.{0,4}entlade|charge.{0,4}discharge/.test(t);
+    if (p === 'grid.power_import' && !is('inn')) return false;
+    if (p === 'grid.power_export' && !is('out')) return false;
+    if (/\.power_charge$/.test(p) && (both || is('dis') || !/lad|charg|input|eingang/.test(t))) return false;
+    if (/\.power_discharge$/.test(p) && (both || !/entlad|discharg|output|ausgang/.test(t))) return false;
+    if (/\.power_out$/.test(p)) return !both && no('phone', 'dev') && /ausgang|output|abgabe|ac.?out/.test(t);
+    if (/\.power_in$/.test(p)) return !both && no('phone', 'dev') && is('bat') && /ac.?in|ac.?lad|eingang|input|charg|lade/.test(t);
+    if (p === 'pv.entity') return no('bat', 'grid', 'load', 'dev', 'phone', 'fc') && (is('pv') || /inverter|wechselrichter|erzeug|eingangsleistung/.test(t));
+    if (p === 'pv2.entity') return no('bat', 'grid', 'dev', 'fc') && /bkw|balkon|pv.?2|solar.?2|anlage.?2/.test(t);
+    if (p === 'grid.entity' || p === 'grid.power_import' || p === 'grid.power_export') return no('bat', 'pv', 'dev', 'phone') && !/inverter|wechselrichter|load|haus|home|house/.test(t) && (is('grid') || /meter|wirkleistung|(^|[ _.])em($|[ _.])|shellyem/.test(t));
+    if (/(^|\.)(power|power_charge|power_discharge|power_in)$/.test(p) && /^batter/.test(p)) return is('bat') && no('phone');
+    if (/(^|\.)soc$/.test(p)) return no('phone') && /soc|state.?of.?charge|ladestand|batterieladung|batter.*(level|charge|prozent)|akku/.test(t) && (is('bat') || /soc|state.?of.?charge/.test(t));
+    if (p === 'battery.reserve_soc' || p === 'battery.max_soc') return no('phone') && is('bat') && /reserve|grenze|ende|min|max|limit|cut|target|ziel/.test(t);
+    if (p === 'battery.temp' || p === 'battery_temp') return is('bat') && no('phone');
+    if (p === 'home.entity' || p === 'home_power') return is('load') && no('bat', 'pv', 'dev', 'phone') && !/meter|grid|netz|z[aä]e?hler|bezug|einspeis/.test(t);
+    // Energie: "heute" braucht ein Tageskennzeichen, Gesamtzaehler duerfen keines haben
+    const daily = /(^|\.)daily(_|$)|_today$|^(pv|import|export|charge|discharge)_today$/.test(p) && !/^(gas|water|water2)\./.test(p);
+    const total = /_total$|^home_energy\./.test(p);
+    if (daily && (is('total') || !is('day'))) return false;
+    if (total && is('day')) return false;
+    if (p === 'pv.daily' || p === 'pv_today' || p === 'pv_total' || p === 'home_energy.pv') return no('bat', 'grid', 'load', 'dev', 'phone', 'fc') && (X.pv.test(t) || /inverter|wechselrichter|ertrag|yield|solar_?net.*energy/.test(raw));
+    if (p === 'grid.daily_import' || p === 'import_today' || p === 'grid_import_total' || p === 'home_energy.import') return no('bat', 'pv', 'dev', 'out', 'fc') && !/haus|home|house|load/.test(t) && (is('inn') || (is('grid') && !/import|export/.test(t)));
+    if (p === 'grid.daily_export' || p === 'export_today' || p === 'grid_export_total' || p === 'home_energy.export') return no('bat', 'dev', 'fc') && (/export|einspeis|feed.?in|r[uü]e?ckliefer|sold/.test(t) || (is('grid') && /returned|produced/.test(t)));
+    if (/daily_charge$|^charge_today$|^battery_charge_total$|^home_energy\.charge$/.test(p)) return is('bat') && no('dis', 'phone') && /lad|charg/.test(t);
+    if (/daily_discharge$|^discharge_today$|^battery_discharge_total$|^home_energy\.discharge$/.test(p)) return is('bat') && is('dis') && no('phone');
+    if (/^gas\./.test(p)) return /gas|therme|heiz|boiler|brenner/.test(t);
+    if (/^water2?\./.test(p)) return /wasser|water|zisterne|regen/.test(t);
+    return true;
   };
 
   const getPath = (o, p) => p.split('.').reduce((a, k) => (a === undefined || a === null ? undefined : a[k]), o);
@@ -84,15 +151,25 @@
       help: 'font-size:.85em;opacity:.7;margin:2px 0 4px',
     };
     const el = (tag, style, text) => { const e = document.createElement(tag); if (style) e.style.cssText = style; if (text !== undefined) e.textContent = text; return e; };
+    // Hilfetext, optional mit einem Link zur Anleitung (f.link: { href, text })
+    const helpEl = (f) => {
+      const d = el('div', css.help, f.help);
+      if (f.link) {
+        const a = el('a', 'color:var(--primary-color,#03a9f4);display:inline-block;margin-left:4px', f.link.text);
+        a.href = f.link.href; a.target = '_blank'; a.rel = 'noopener';
+        d.appendChild(a);
+      }
+      return d;
+    };
 
     const fieldSelect = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label + (f.optional ? ' (optional)' : '')));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const sel = el('select', css.input);
       const all = list(hass, f.kind || 'power');
       const cur = getPath(cfg, f.path) || '';
-      const sug = all.filter((e) => score(e, f.hints) > 0).sort((a, b) => score(b, f.hints) - score(a, f.hints));
+      const sug = all.filter((e) => score(e, f.hints) > 0 && fits(e, f.path)).sort((a, b) => score(b, f.hints) - score(a, f.hints));
       // Nur die ersten 12 Vorschläge stehen oben, alle übrigen Treffer bleiben unten wählbar
       const top = sug.slice(0, 12);
       const rest = all.filter((e) => top.indexOf(e) < 0);
@@ -136,7 +213,7 @@
       c.addEventListener('change', () => { setPath(cfg, f.path, c.checked ? true : ''); emit(); });
       l.appendChild(c); l.appendChild(document.createTextNode(f.label));
       wrap.appendChild(l);
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       return wrap;
     };
 
@@ -144,7 +221,7 @@
     const fieldTheme = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const grid = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px');
       const cur = getPath(cfg, f.path) || 'dunkel';
       const T = WD.THEMES;
@@ -167,7 +244,7 @@
     const fieldChoice = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const sel = el('select', css.input);
       f.options.forEach((o) => { const x = document.createElement('option'); x.value = o.value; x.textContent = o.label; sel.appendChild(x); });
       sel.value = getPath(cfg, f.path) || f.options[0].value;
@@ -179,7 +256,7 @@
     const fieldInput = (f, type) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label + (f.optional ? ' (optional)' : '')));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const i = el('input', css.input);
       i.type = type;
       if (type === 'number') { i.step = f.step || '0.1'; i.min = f.min !== undefined ? f.min : '0'; }
@@ -194,7 +271,7 @@
     const fieldList = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const KEY = f.itemKey || 'entity';
       const all = list(hass, f.listKind || 'power');
       const items = arr(cfg[f.path]).filter((x) => x && typeof x === 'object');
@@ -350,4 +427,5 @@
   WD.wizardList = list;
   WD.toList = arr;
   WD.wizardScore = score;
+  WD.wizardFits = fits;
 })();

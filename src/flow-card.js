@@ -1,7 +1,7 @@
 /* energy-cockpit-flow-card: animierter Energiefluss. Hilfsfunktionen kommen aus common.js und i18n.js. */
 (() => {
   const Date = EC_TIME.Date;
-WD.addStrings({ 'stat.cdaily': '{n} heute', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen' });
+WD.addStrings({ 'stat.cdaily': '{n} heute', 'pv.wkwp': 'Je kWp', 'grid.fossil': 'Fossil', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen' });
 // Warum? für Solar und Batterie (#50)
 WD.addStrings({
   'why.aria.pv': 'Warum liefert Solar gerade so viel?', 'why.aria.bat': 'Was macht die Batterie gerade?',
@@ -77,7 +77,7 @@ header>*{margin:3px 0 3px 8px}
 .live{width:8px;height:8px;border-radius:50%;background:rgb(var(--exp));margin-right:10px;position:relative}
 .live:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;background:rgb(var(--exp));opacity:0;pointer-events:none;animation:ping 2s infinite}
 @keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.5);opacity:0}}
-.clock{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500;margin-left:12px;font-size:.95rem}
+.clock{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500;margin-left:12px;font-size:1em}
 .pill{font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut));padding:6px 11px;border-radius:999px;background:var(--glass);border:1px solid var(--stroke)}
 .pill b{color:var(--txt);font-weight:650;font-variant-numeric:tabular-nums;margin-left:4px}
 .pill.pd:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:middle;position:relative;top:-1px;background:rgb(var(--c));box-shadow:0 0 0 1px rgba(var(--c),.35)}
@@ -411,6 +411,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 /* groups_columns: breite Gruppen verteilen ihre Einträge auf mehrere Spalten */
 .groups.gc-fixed .its{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));column-gap:16px}
 .narrow .consumers{margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));justify-content:stretch}
+/* #119: hoechstens zwei Verbraucher nebeneinander. Die Klasse setzt _fit, wenn die Karte am Handy schon am kleinsten Massstab ist: dann wird nichts anderes kleiner, nur die Kacheln werden lesbar */
+.s3d .node.d3slim{grid-template-columns:minmax(0,96px) minmax(0,1fr)}
+.s3d.cmp .node.d3slim{grid-template-columns:52px minmax(0,1fr)}
+.narrow.c2 .consumers{grid-template-columns:repeat(auto-fit,minmax(max(130px,calc(50% - 8px)),1fr))}
 /* compact: Kurzansicht fürs Handy, alles Wichtige auf einen Blick (Erzeuger neben dem Ring, Gruppen ohne Geräteliste) */
 .cmp{padding:14px}
 .cmp header{margin-bottom:10px}
@@ -437,8 +441,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .tag{margin-top:6px;font-size:calc(.54rem*var(--ts,1));padding:2px 7px}
 .cmp .soc{margin-top:8px;height:7px}
 .cmp .soc-row{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
-.cmp .sub:not(.fco),.cmp .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp .c-sec{display:none}
+.cmp:not(.cmpd) .sub:not(.fco),.cmp:not(.cmpd) .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp:not(.cmpd) .c-sec{display:none}
+/* compact: info (ab Tablet): Kurzansicht mit allen Zeilen in den Kacheln und groesseren Zahlen */
+.wrap.cmpd .num,.wrap.cmpd .core .num{font-size:calc(1.7rem*var(--vs,1))}
+.wrap.cmpd .cons .num{font-size:calc(1.2rem*var(--vs,1))}
+.wrap.cmpd .grp .num{font-size:calc(1.3rem*var(--vs,1))}
+.wrap.cmpd .n-top{font-size:calc(.62rem*var(--ts,1))}
+.wrap.cmpd .sub,.wrap.cmpd .sub *,.wrap.cmpd .soc-row,.wrap.cmpd .soc-row *{font-size:calc(.66rem*var(--ts,1))}
+.wrap.cmpd .sub{margin-top:5px;line-height:1.4}
 .cmp .hub{max-width:130px}
+.wrap.cmp .bats{gap:10px 0}
 .cmp .core .hico{width:24px;height:24px;border-radius:8px;margin-bottom:2px}
 .cmp .core .hico ha-icon{--mdc-icon-size:16px}
 .cmp .core .num{font-size:calc(1.1rem*var(--vs,1)*var(--hs,1))}
@@ -1307,6 +1319,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     }
     const prev = this._scale;
     wrap.style.transform = ''; wrap.style.width = ''; card.style.height = '';
+    wrap.classList.remove('c2');
+    const n3d = this._s3d ? [...wrap.querySelectorAll('.node[data-k]')] : [];
+    const natural = () => n3d.forEach((n) => { if (n._nat3d) { n.classList.toggle('d3tall', n._nat3d[0]); n.classList.toggle('d3slim', n._nat3d[1]); } });
+    natural();
     if (this._c.fit_screen === false) return (this._scale = 1);
     const top = Math.max(0, this.getBoundingClientRect().top);
     const avail = window.innerHeight - top - (this._c.fit_margin === undefined ? 8 : this._c.fit_margin);
@@ -1317,9 +1333,34 @@ class EnergyCockpitFlowCard extends HTMLElement {
       wrap.style.width = (cw / s) + 'px';
       s = Math.max(0.55, Math.min(1, avail / wrap.offsetHeight));
     }
+    // #95 (iPad): Das Einpassen macht die Kacheln breiter, das Bild blieb aber ueber dem Text stehen. Nur bei grosser Schrift und
+    // nicht am Handy: bei der Endbreite neu einordnen, und nur behalten, wenn die Karte dadurch niedriger wird oder groesser dargestellt werden kann
+    if (s < 1 && !this._cmp && wrap.matches('.ts-l:not(.narrow),.ts-xl:not(.narrow)') && n3d.some((n) => n.classList.contains('d3tall'))) {
+      const fitS = () => Math.max(0.55, Math.min(1, avail / wrap.offsetHeight));
+      const classify = (k) => { wrap.style.width = (cw / k) + 'px'; this._class3d(wrap, n3d, this._mode); };
+      wrap.style.width = (cw / s) + 'px';
+      const before = wrap.offsetHeight * s;
+      classify(s);
+      let t = fitS();
+      classify(t);
+      t = Math.min(t, fitS()); // wird sie schmaler gestellt als zuletzt eingeordnet, dann nur breiter, nie enger
+      wrap.style.width = (cw / t) + 'px';
+      if (wrap.offsetHeight * t < before - 1 || t > s + 0.01) s = t;
+      else natural();
+    }
     // Kleine Abweichungen ignorieren: Jede Breitenänderung bricht Kacheln anders um und löst sonst die nächste Anpassung aus.
     // Vergrößern erst ab 4 %, Verkleinern ab 1,5 % (dann läuft wirklich etwas über).
     if (prev && cw === this._fitW && avail === this._fitA && ((s > prev && s - prev < 0.04) || (s < prev && prev - s < 0.015))) s = prev;
+    // #119: Erst nach dem Massstab entscheiden, damit zwei Verbraucher je Reihe die uebrige Karte nie verkleinern
+    if (s <= 0.551 && wrap.matches('.narrow.ts-l,.narrow.ts-xl')) wrap.classList.add('c2');
+    // compact: info: Beim Verbreitern koennen die Verbraucher anders umbrechen, die Karte waere dann unten abgeschnitten. Schrittweise nachfassen
+    if (s < 1 && wrap.classList.contains('cmpd')) {
+      for (let i = 0; i < 30 && s > 0.55; i++) {
+        wrap.style.width = (cw / s) + 'px';
+        if (wrap.offsetHeight * s <= avail) break;
+        s = Math.max(0.55, s - 0.01);
+      }
+    }
     if (s < 1) {
       wrap.style.width = (cw / s) + 'px';
       wrap.style.transform = 'scale(' + s + ')';
@@ -1350,13 +1391,29 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sw = wrap.style.width;
     wrap.style.width = '';
     const nodes = [...wrap.querySelectorAll('.node[data-k]')];
-    nodes.forEach((n) => n.classList.remove('d3tall'));
+    this._class3d(wrap, nodes, mode);
+    nodes.forEach((n) => { n._nat3d = [n.classList.contains('d3tall'), n.classList.contains('d3slim')]; });
+    wrap.style.width = sw;
+    this._forceFit = true;
+  }
+  // Ordnet jede Kachel bei der gerade eingestellten Breite ein: Bild daneben, klein daneben (d3slim) oder darueber (d3tall)
+  _class3d(wrap, nodes, mode) {
+    nodes.forEach((n) => n.classList.remove('d3tall', 'd3slim'));
     const ts = parseFloat(getComputedStyle(wrap).getPropertyValue('--ts')) || 1;
     // #67: Das Bild neben dem Text wächst mit der Schrift (bis 1,4×), also braucht die Kachel entsprechend mehr Breite
     const need = (this._cmp ? 185 : mode === 'wide' ? 320 : mode === 'narrow' ? 280 : 300) + (ts - 1) * 120 + (Math.min(ts, 1.4) - 1) * (this._cmp ? 52 : 132);
-    nodes.map((n) => n.offsetWidth).forEach((nw, i) => nodes[i].classList.toggle('d3tall', nw > 0 && nw < need));
-    wrap.style.width = sw;
-    this._forceFit = true;
+    // #95: Dazwischen eine Stufe: Bild bleibt neben dem Text, waechst aber nicht mit der Schrift. Sonst verdoppelt sich die Kachelhoehe schon durch 0,1 mehr Schrift
+    const slim = need - (Math.min(Math.max(ts, 1), 1.4) - 1) * (this._cmp ? 52 : 132);
+    nodes.map((n) => n.offsetWidth).forEach((nw, i) => {
+      nodes[i].classList.toggle('d3tall', nw > 0 && nw < slim);
+      nodes[i].classList.toggle('d3slim', nw >= slim && nw < need);
+    });
+    // Die Zwischenstufe nur, wenn darin nachgemessen nichts abgeschnitten wird oder ueber den Rand ragt, sonst Bild ueber den Text wie bisher
+    nodes.filter((n) => n.classList.contains('d3slim')).forEach((n) => {
+      const right = n.getBoundingClientRect().right, pic = n.querySelector('.o3d');
+      const cut = [...n.querySelectorAll('*')].some((x) => x !== pic && !(pic && pic.contains(x)) && !x.children.length && x.textContent.trim() && ((x.clientWidth && x.scrollWidth > x.clientWidth + 1) || x.getBoundingClientRect().right > right + 1));
+      if (cut) { n.classList.remove('d3slim'); n.classList.add('d3tall'); }
+    });
   }
   _layout() {
     // 3D: Die Linien enden am Ring um das Haus, nicht an der ganzen Hub-Fläche mit der Zahl
@@ -1371,13 +1428,15 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._mode = mode;
     }
     // compact: true/immer | auto (nur auf schmalen Bildschirmen, z. B. Handy) | false/aus (Standard)
-    const cm = this._c.compact, cmp = cm === true || cm === 'immer' || (cm === 'auto' && mode === 'narrow');
+    const cm = this._c.compact, cmp = cm === true || cm === 'immer' || cm === 'info' || (cm === 'auto' && mode === 'narrow');
     if (cmp !== !!this._cmp) {
       this._cmp = cmp;
       this._build();
       if (this._hass) this._update();
       return;
     }
+    // Am Handy waeren drei Spalten mit allen Zeilen zu eng, dort bleibt es bei der normalen Kurzansicht
+    wrap.classList.toggle('cmpd', cm === 'info' && mode !== 'narrow');
     if (this._s3d) this._tall3d(wrap, w, mode);
     const k0 = this._fit();
     const sr = st.getBoundingClientRect();
@@ -2038,6 +2097,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const u2 = on ? (this._via2 >= 0 ? row(T('pv.use.store'), this._fW(p2raw)) : useText(p2Home + p2Rest, 0, p2Exp)) : '';
       if (u2) parts2.push(u2);
       (c.pv2.strings || []).forEach((s) => parts2.push(row(esc(s.name || s.entity), this._fW(watt(h, s.entity)))));
+      // show_wkwp (#114): erzeugte Watt je installiertem kWp, zusaetzlich zu den Prozent
+      if (c.pv2.show_wkwp === true && this._kwp(c.pv2) > 0 && pv2 !== null) parts2.push(row(T('pv.wkwp'), String(Math.round(Math.max(0, pv2) / this._kwp(c.pv2))) + ' W'));
       // #104: Prognose heute der zweiten Anlage, wie bei der ersten
       if (c.pv2.forecast) {
         const f2 = h.states[c.pv2.forecast], u2f = f2 ? String(f2.attributes.unit_of_measurement || '') : '';
@@ -2061,6 +2122,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (u1) parts.push(u1);
       }
       (c.pv.strings || []).forEach((s) => parts.push(row(esc(s.name || s.entity), this._fW(watt(h, s.entity)))));
+      if (c.pv.show_wkwp === true && this._kwp(c.pv) > 0 && pv1 !== null) parts.push(row(T('pv.wkwp'), String(Math.round(Math.max(0, pv1) / this._kwp(c.pv))) + ' W'));
       // Prognose: Leistung (W, kW) oder Tagesprognose in kWh (z. B. Solcast "heute")
       // #69: compact_forecast zeigt in der Kurzansicht nur diese Zeile
       const fco = this._cmp && c.compact_forecast === true;
@@ -2089,6 +2151,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._anim('grid', grid === null ? null : Math.abs(grid), el);
       this._set('.grid .tag', grid === null ? T('tag.offline') : Math.abs(grid) < 0.5 ? T('tag.balanced') : imp ? T('tag.import') : T('tag.export'));
       this._link('grid', on, imp, col, grid);
+      // co2_intensity (g/kWh, z. B. Electricity Maps) und co2_fossil (%): CO2 des laufenden Netzbezugs (#115)
+      if (c.grid.co2_intensity || c.grid.co2_fossil) {
+        const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
+        const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil), g = [];
+        if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
+        if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
+        this._set('.grid .sub', g.join(''), true);
+      }
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);

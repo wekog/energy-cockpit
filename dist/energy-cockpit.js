@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.48.0-wekog.1 - MIT License */
+/*! energy-cockpit v0.49.22-wekog.1 - MIT License */
 /* ---- german-time.js ---- */
 /* Kalenderzeit dieses Forks: immer Europe/Berlin. Kein Eingriff in window.Date. */
 const EC_TIME = (() => {
@@ -67,8 +67,8 @@ const EC_TIME = (() => {
 /* ---- common.js ---- */
 /* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
 const WD = (() => {
-  const Date = EC_TIME.Date;
-  const state = { loc: 'de-DE', lang: 'de', currency: 'EUR', nloc: 'de-DE', group: true, h12: undefined };
+  const BerlinDate = EC_TIME.Date;
+  const state = { loc: 'de-DE', lang: 'de', currency: 'EUR', nloc: 'de-DE', group: true, h12: undefined, tz: EC_TIME.zone };
 
   // Sprache, Zahlen- und Zeitformat und Währung. Standard: wie in Home Assistant eingestellt (Profil, Allgemein).
   // cfg.language ('de', 'en', 'nl' oder 'auto') legt die Sprache der Karte fest, unabhängig von Home Assistant
@@ -85,6 +85,8 @@ const WD = (() => {
     const hl = hass.locale || {}, nav = (typeof navigator !== 'undefined' && navigator.language) || state.loc;
     state.nloc = hl.number_format === 'system' ? nav : NUMBER_LOCALES[hl.number_format] || state.loc;
     state.group = hl.number_format !== 'none';
+    // Die Original-Statistik verwendet diese Zone für Kalendergrenzen.
+    state.tz = EC_TIME.zone;
     state.h12 = hl.time_format === 'am_pm' ? true : hl.time_format === 'twenty_four' ? false : hl.time_format === 'system' ? new Intl.DateTimeFormat(nav, { hour: 'numeric' }).resolvedOptions().hour12 : undefined;
   };
 
@@ -171,9 +173,47 @@ const WD = (() => {
   const timesPrice = (times, hr) => { for (let i = 0; i < times.length; i++) { const t = times[i]; if (t.from < t.to ? hr >= t.from && hr < t.to : hr >= t.from || hr < t.to) return t.eur; } return null; };
   // Preis jetzt: Preis der aktuellen Uhrzeit aus grid_price_times, sonst der normale Preis (Sensor, Helfer oder fester Preis)
   const priceNow = (h, c, def, d) => {
-    const t = priceTimes(c && c.grid_price_times), x = d || new Date(), hit = t.length ? timesPrice(t, x.getHours() + x.getMinutes() / 60) : null;
+    const t = priceTimes(c && c.grid_price_times), x = new BerlinDate(d === undefined ? Date.now() : d), hit = t.length ? timesPrice(t, x.getHours() + x.getMinutes() / 60) : null;
     return hit !== null ? hit : price(h, c && c.grid_price, c && c.grid_price_ct, def);
   };
+
+  // #132: Date, das Kalenderfelder (Jahr, Monat, Tag, Stunde) und new Date(y, m, d ...) in der Zeitzone von Home Assistant rechnet.
+  // Die Statistik von Home Assistant teilt Monate und Tage nach ihrer eigenen Zeitzone ein; liegt das Gerät in einer anderen,
+  // landeten die Zeilen sonst im Vormonat oder am Vortag. Ohne abweichende Zone (state.tz leer) verhält sich ZDate wie Date.
+  const ZF = {};
+  const zparts = (ms, tz) => {
+    const f = ZF[tz] || (ZF[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
+    const o = {};
+    f.formatToParts(new Date(ms)).forEach((p) => { if (p.type !== 'literal') o[p.type] = +p.value; });
+    return o;
+  };
+  const zoff = (ms, tz) => { const p = zparts(ms, tz); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000; };
+  // Wandzeit (als UTC-Millisekunden) in der Zone tz -> echter Zeitpunkt; bei der Zeitumstellung gilt der spätere Zeitpunkt
+  const zfrom = (wall, tz) => { let t = wall - zoff(wall, tz); const t2 = wall - zoff(t, tz); return t2; };
+  let zc = { ms: NaN, tz: '', p: null };
+  class ZDate extends Date {
+    // Aktuelle Zeit über das globale Date holen, damit eine ersetzte Uhr (Tests) auch hier gilt
+    static now() { return Date.now(); }
+    constructor(...a) {
+      if (!a.length) super(Date.now());
+      else if (a.length > 1 && state.tz) super(zfrom(Date.UTC(a[0], a[1], a[2] === undefined ? 1 : a[2], a[3] || 0, a[4] || 0, a[5] || 0, a[6] || 0), state.tz));
+      else super(...a);
+    }
+    _z() {
+      const ms = this.getTime();
+      if (zc.ms !== ms || zc.tz !== state.tz) zc = { ms, tz: state.tz, p: zparts(ms, state.tz) };
+      return zc.p;
+    }
+    getFullYear() { return state.tz ? this._z().year : super.getFullYear(); }
+    getMonth() { return state.tz ? this._z().month - 1 : super.getMonth(); }
+    getDate() { return state.tz ? this._z().day : super.getDate(); }
+    getHours() { return state.tz ? this._z().hour : super.getHours(); }
+    getMinutes() { return state.tz ? this._z().minute : super.getMinutes(); }
+    getDay() { if (!state.tz) return super.getDay(); const p = this._z(); return new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(); }
+    // Als Schlüssel für „derselbe Tag“ (Grundlast je Nacht): Datum in der Zone, nicht im Format von Date
+    toDateString() { if (!state.tz) return super.toDateString(); const p = this._z(); return p.year + '-' + p.month + '-' + p.day; }
+    toLocaleDateString(l, o) { return super.toLocaleDateString(l, state.tz && !(o && o.timeZone) ? Object.assign({}, o, { timeZone: state.tz }) : o); }
+  }
 
   // Farbschemen: alle Karten färben sich über CSS-Variablen. Standard ist "dunkel" (bisheriges Design).
   const THEMES = {
@@ -208,7 +248,7 @@ const WD = (() => {
     if (mu) el.style.setProperty('--mut', mu); else el.style.removeProperty('--mut');
     if (tx) el.style.setProperty('--txt', 'rgb(' + tx + ')'); else el.style.removeProperty('--txt');
   };
-  const hhmm = (d) => new Date(d).toLocaleTimeString(state.loc, state.h12 === undefined ? { hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit', hour12: state.h12 });
+  const hhmm = (d) => new BerlinDate(d).toLocaleTimeString(state.loc, state.h12 === undefined ? { hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit', hour12: state.h12 });
   const clock = (ms) => hhmm(ms);
   const nf = (v, d) => Number(v).toLocaleString(state.nloc, { minimumFractionDigits: d, maximumFractionDigits: d, ...(state.group ? {} : { useGrouping: false }) });
   // onlyW: immer in Watt, nie in kW umschalten (Option watt_only)
@@ -286,7 +326,7 @@ const WD = (() => {
     return ka;
   })();
 
-  return { Date, state, setLocale, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA };
+  return { Date: BerlinDate, state, setLocale, ZDate, hhmm, LANG_OPTIONS, PAL, palFor, colorVars, TH, rgb, num, watt, kwh, rawUnits, statUnits, val, price, priceTimes, timesPrice, priceNow, THEMES, THEME_OPTIONS, themeCss, applyTheme, clock, nf, splitW, fW, fKwh, fPct, decOf, cur, esc, accentRgb, haNavigate, KA };
 })();
 
 
@@ -398,6 +438,8 @@ const EC_FERRARIS = (() => {
       // Prognose: Leistung in W/kW oder Tagesprognose in kWh (zum Beispiel Forecast.Solar "Energie Produktion heute")
       else if (kind === 'forecast') ok = dom === 'sensor' && (POWER_UNITS.indexOf(u) >= 0 || ENERGY_UNITS.indexOf(u) >= 0 || dc === 'power' || dc === 'energy');
       else if (kind === 'percent') ok = (dom === 'sensor' || dom === 'number') && (u === '%' || dc === 'battery');
+      // CO2-Intensitaet (#115), zum Beispiel Electricity Maps: g CO2eq/kWh
+      else if (kind === 'co2') ok = dom === 'sensor' && /co2|co₂/i.test(u);
       else if (kind === 'temp') ok = dom === 'sensor' && (u === '°C' || dc === 'temperature');
       else if (kind === 'price') ok = (dom === 'input_number' || dom === 'sensor' || dom === 'number') && (/\/\s*kWh|ct|€|eur/i.test(u) || /preis|price|tarif|verg/i.test(id + ' ' + (a.friendly_name || '')));
       else if (kind === 'money') ok = (dom === 'input_number' || dom === 'sensor' || dom === 'number') && (/€|eur/i.test(u) || /anschaff|invest|kosten|cost/i.test(id + ' ' + (a.friendly_name || '')));
@@ -420,6 +462,71 @@ const EC_FERRARIS = (() => {
     let s = 0;
     (hints || []).forEach((re, i) => { if (re.test(t)) s += 10 - i; });
     return s;
+  };
+
+  // Welche Sensoren duerfen ueberhaupt als Vorschlag erscheinen? Ein einzelnes Stichwort ("Leistung", "Solar") reicht nicht:
+  // Lieber kein Vorschlag als ein falscher (Batterie als PV, Kuehlschrank als Netzbezug). Die Auswahlliste bleibt vollstaendig
+  const X = {
+    phone: /iphone|ipad|phone|handy|watch|tablet|t[uü]e?r|fenster|motion|bewegung|fernbedien|remote|thermostat|rauchmelder|tablet|notetab/,
+    dev: /k[uü]e?hlschrank|gefrier|wasch|trockner|sp[uü]e?l|licht|lampe|steckdose|fernseh|computer|pumpe|boiler|herd|ofen|kaffee|wallbox|heizstab/,
+    bat: /batter|akku|speicher|storage|byd|powerwall|b2500|marstek|solarbank|solix|pylontech|luna/,
+    grid: /grid|netz|smart.?meter|power.?meter|stromz|z[aä]e?hler|bezug|einspeis|import|export|feed.?in/,
+    pv: /pv|solar|photovolt|balkon|bkw|mppt/,
+    total: /gesamt|total|lifetime|insgesamt/,
+    day: /t[aä]e?glich|tages|daily|today|heute|(^|[ _.])day($|[ _.])|(^|[ _.])tag($|[ _.])/,
+    out: /export|einspeis|feed.?in|returned|produced|sold|r[uü]e?ckliefer/,
+    inn: /import|bezug|consum|verbrauch|purchase|bought/,
+    dis: /entlad|discharg/,
+    load: /load|haus|home|house|verbrauch|consumption/,
+    fc: /forecast|prognose|solcast|tomorrow|morgen|estimate|gesch[aä]e?tzt/,
+    car: /(^|[ _.])(ev|eqa|evcc)($|[ _.])|wallbox|charger|fahrzeug/,
+    period: /monat|month|woche|week|jahr|year|stunde|st[uü]e?ndlich|hour|gestern|yesterday|spitze|peak/,
+  };
+  const fits = (e, path) => {
+    const raw = (e.id + ' ' + e.name).toLowerCase();
+    // "SolarNet" ist der Name der Fronius-Schnittstelle und steht bei Netz, Haus und Batterie genauso davor
+    const t = raw.replace(/solar_?net/g, '');
+    const is = (k) => X[k].test(t);
+    const no = (...k) => !k.some(is);
+    const p = String(path || '').replace(/\.\d+\./, '.');
+    // Auto und Wallbox sind nie Anlage, Zaehler oder Speicher
+    if (/^(pv|pv2|grid|home|home_energy|battery|batteries)(\.|$)|^(pv|import|export|charge|discharge)_today$|_total$|^home_power$/.test(p) && is('car')) return false;
+    // Fuer Leistung, "heute" und Gesamt zaehlen keine Monats-, Stunden- oder Spitzenwerte
+    if (!/forecast|price|feed|advance|investment|soc|temp/.test(p) && is('period')) return false;
+    // Einzelne Straenge, Phasen und berechnete Teilwerte sind nicht die Anlage
+    if (/^(pv\.entity|grid\.entity|home\.entity|home_power)$/.test(p) && /strang|string|phase|[uü]e?berschuss|eigenverbrauch|bekannt|rest[ _]|korrigiert/.test(t)) return false;
+    if (/^(pv_total|home_energy\.pv)$/.test(p) && /dc.?(input|eingang)|gesamte dc/.test(t)) return false;
+    // Prognosen nur aus Prognose-Sensoren, getrennte Richtungen nur mit passendem Wort (nie der gemeinsame Sensor)
+    if (/forecast/.test(p)) return X.fc.test(t) && no('total', 'bat', 'dev');
+    if (p === 'grid2_total' || p === 'grid2.entity') return /w[aä]e?rme|heiz|w[pä]rmepumpe|zweit|grid.?2|netz.?2|z[aä]e?hler.?2/.test(t);
+    const both = /lade.{0,4}entlade|charge.{0,4}discharge/.test(t);
+    if (p === 'grid.power_import' && !is('inn')) return false;
+    if (p === 'grid.power_export' && !is('out')) return false;
+    if (/\.power_charge$/.test(p) && (both || is('dis') || !/lad|charg|input|eingang/.test(t))) return false;
+    if (/\.power_discharge$/.test(p) && (both || !/entlad|discharg|output|ausgang/.test(t))) return false;
+    if (/\.power_out$/.test(p)) return !both && no('phone', 'dev') && /ausgang|output|abgabe|ac.?out/.test(t);
+    if (/\.power_in$/.test(p)) return !both && no('phone', 'dev') && is('bat') && /ac.?in|ac.?lad|eingang|input|charg|lade/.test(t);
+    if (p === 'pv.entity') return no('bat', 'grid', 'load', 'dev', 'phone', 'fc') && (is('pv') || /inverter|wechselrichter|erzeug|eingangsleistung/.test(t));
+    if (p === 'pv2.entity') return no('bat', 'grid', 'dev', 'fc') && /bkw|balkon|pv.?2|solar.?2|anlage.?2/.test(t);
+    if (p === 'grid.entity' || p === 'grid.power_import' || p === 'grid.power_export') return no('bat', 'pv', 'dev', 'phone') && !/inverter|wechselrichter|load|haus|home|house/.test(t) && (is('grid') || /meter|wirkleistung|(^|[ _.])em($|[ _.])|shellyem/.test(t));
+    if (/(^|\.)(power|power_charge|power_discharge|power_in)$/.test(p) && /^batter/.test(p)) return is('bat') && no('phone');
+    if (/(^|\.)soc$/.test(p)) return no('phone') && /soc|state.?of.?charge|ladestand|batterieladung|batter.*(level|charge|prozent)|akku/.test(t) && (is('bat') || /soc|state.?of.?charge/.test(t));
+    if (p === 'battery.reserve_soc' || p === 'battery.max_soc') return no('phone') && is('bat') && /reserve|grenze|ende|min|max|limit|cut|target|ziel/.test(t);
+    if (p === 'battery.temp' || p === 'battery_temp') return is('bat') && no('phone');
+    if (p === 'home.entity' || p === 'home_power') return is('load') && no('bat', 'pv', 'dev', 'phone') && !/meter|grid|netz|z[aä]e?hler|bezug|einspeis/.test(t);
+    // Energie: "heute" braucht ein Tageskennzeichen, Gesamtzaehler duerfen keines haben
+    const daily = /(^|\.)daily(_|$)|_today$|^(pv|import|export|charge|discharge)_today$/.test(p) && !/^(gas|water|water2)\./.test(p);
+    const total = /_total$|^home_energy\./.test(p);
+    if (daily && (is('total') || !is('day'))) return false;
+    if (total && is('day')) return false;
+    if (p === 'pv.daily' || p === 'pv_today' || p === 'pv_total' || p === 'home_energy.pv') return no('bat', 'grid', 'load', 'dev', 'phone', 'fc') && (X.pv.test(t) || /inverter|wechselrichter|ertrag|yield|solar_?net.*energy/.test(raw));
+    if (p === 'grid.daily_import' || p === 'import_today' || p === 'grid_import_total' || p === 'home_energy.import') return no('bat', 'pv', 'dev', 'out', 'fc') && !/haus|home|house|load/.test(t) && (is('inn') || (is('grid') && !/import|export/.test(t)));
+    if (p === 'grid.daily_export' || p === 'export_today' || p === 'grid_export_total' || p === 'home_energy.export') return no('bat', 'dev', 'fc') && (/export|einspeis|feed.?in|r[uü]e?ckliefer|sold/.test(t) || (is('grid') && /returned|produced/.test(t)));
+    if (/daily_charge$|^charge_today$|^battery_charge_total$|^home_energy\.charge$/.test(p)) return is('bat') && no('dis', 'phone') && /lad|charg/.test(t);
+    if (/daily_discharge$|^discharge_today$|^battery_discharge_total$|^home_energy\.discharge$/.test(p)) return is('bat') && is('dis') && no('phone');
+    if (/^gas\./.test(p)) return /gas|therme|heiz|boiler|brenner/.test(t);
+    if (/^water2?\./.test(p)) return /wasser|water|zisterne|regen/.test(t);
+    return true;
   };
 
   const getPath = (o, p) => p.split('.').reduce((a, k) => (a === undefined || a === null ? undefined : a[k]), o);
@@ -465,15 +572,25 @@ const EC_FERRARIS = (() => {
       help: 'font-size:.85em;opacity:.7;margin:2px 0 4px',
     };
     const el = (tag, style, text) => { const e = document.createElement(tag); if (style) e.style.cssText = style; if (text !== undefined) e.textContent = text; return e; };
+    // Hilfetext, optional mit einem Link zur Anleitung (f.link: { href, text })
+    const helpEl = (f) => {
+      const d = el('div', css.help, f.help);
+      if (f.link) {
+        const a = el('a', 'color:var(--primary-color,#03a9f4);display:inline-block;margin-left:4px', f.link.text);
+        a.href = f.link.href; a.target = '_blank'; a.rel = 'noopener';
+        d.appendChild(a);
+      }
+      return d;
+    };
 
     const fieldSelect = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label + (f.optional ? ' (optional)' : '')));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const sel = el('select', css.input);
       const all = list(hass, f.kind || 'power');
       const cur = getPath(cfg, f.path) || '';
-      const sug = all.filter((e) => score(e, f.hints) > 0).sort((a, b) => score(b, f.hints) - score(a, f.hints));
+      const sug = all.filter((e) => score(e, f.hints) > 0 && fits(e, f.path)).sort((a, b) => score(b, f.hints) - score(a, f.hints));
       // Nur die ersten 12 Vorschläge stehen oben, alle übrigen Treffer bleiben unten wählbar
       const top = sug.slice(0, 12);
       const rest = all.filter((e) => top.indexOf(e) < 0);
@@ -517,7 +634,7 @@ const EC_FERRARIS = (() => {
       c.addEventListener('change', () => { setPath(cfg, f.path, c.checked ? true : ''); emit(); });
       l.appendChild(c); l.appendChild(document.createTextNode(f.label));
       wrap.appendChild(l);
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       return wrap;
     };
 
@@ -525,7 +642,7 @@ const EC_FERRARIS = (() => {
     const fieldTheme = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const grid = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px');
       const cur = getPath(cfg, f.path) || 'dunkel';
       const T = WD.THEMES;
@@ -548,7 +665,7 @@ const EC_FERRARIS = (() => {
     const fieldChoice = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const sel = el('select', css.input);
       f.options.forEach((o) => { const x = document.createElement('option'); x.value = o.value; x.textContent = o.label; sel.appendChild(x); });
       sel.value = getPath(cfg, f.path) || f.options[0].value;
@@ -560,7 +677,7 @@ const EC_FERRARIS = (() => {
     const fieldInput = (f, type) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label + (f.optional ? ' (optional)' : '')));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const i = el('input', css.input);
       i.type = type;
       if (type === 'number') { i.step = f.step || '0.1'; i.min = f.min !== undefined ? f.min : '0'; }
@@ -575,7 +692,7 @@ const EC_FERRARIS = (() => {
     const fieldList = (f) => {
       const wrap = el('div');
       wrap.appendChild(el('label', css.label, f.label));
-      if (f.help) wrap.appendChild(el('div', css.help, f.help));
+      if (f.help) wrap.appendChild(helpEl(f));
       const KEY = f.itemKey || 'entity';
       const all = list(hass, f.listKind || 'power');
       const items = arr(cfg[f.path]).filter((x) => x && typeof x === 'object');
@@ -731,6 +848,7 @@ const EC_FERRARIS = (() => {
   WD.wizardList = list;
   WD.toList = arr;
   WD.wizardScore = score;
+  WD.wizardFits = fits;
 })();
 
 
@@ -749,7 +867,7 @@ const EC_FERRARIS = (() => {
     return !!customElements.get('ha-form');
   };
 
-  // def: { needsSetup(config), steps(), form(), extra?(root, api) }
+  // def: { needsSetup(config), steps(), form(config), extra?(root, api) }. form().dynamic: Felder hängen von der Konfiguration ab, nach jeder Änderung neu bauen
   WD.defineEditor = (tag, def) => {
     class Editor extends HTMLElement {
       setConfig(c) {
@@ -801,14 +919,20 @@ const EC_FERRARIS = (() => {
         WD.ensureForm().then((ok) => {
           holder.textContent = '';
           if (!ok) { holder.textContent = 'Das Formular konnte nicht geladen werden. Bitte den Assistenten oder den YAML-Editor verwenden.'; return; }
-          const f = def.form();
+          const f = def.form(this._c), names = (sc) => sc.map((x) => x.name).join();
           const form = document.createElement('ha-form');
           form.schema = f.schema;
           form.computeLabel = f.computeLabel;
           if (f.computeHelper) form.computeHelper = f.computeHelper;
-          form.data = this._c;
+          // toData/fromData (optional): Werte, die im Formular anders aussehen als im YAML (z. B. true als Auswahl)
+          form.data = f.toData ? f.toData(this._c) : this._c;
           if (this._hass) form.hass = this._hass;
-          form.addEventListener('value-changed', (ev) => { ev.stopPropagation(); this._emit(ev.detail.value); });
+          form.addEventListener('value-changed', (ev) => {
+            ev.stopPropagation();
+            this._emit(f.fromData ? f.fromData(ev.detail.value) : ev.detail.value);
+            if (f.toData) form.data = f.toData(this._c);
+            if (f.dynamic) { const sc = def.form(this._c).schema; if (names(sc) !== names(form.schema)) form.schema = sc; }
+          });
           this._form = form;
           holder.appendChild(form);
         });
@@ -1200,7 +1324,7 @@ WD.D3 = { stack, solar, meter, house, boiler, wmeter, css, draw, ring, roof };
 /* energy-cockpit-flow-card: animierter Energiefluss. Hilfsfunktionen kommen aus common.js und i18n.js. */
 (() => {
   const Date = EC_TIME.Date;
-WD.addStrings({ 'stat.cdaily': '{n} heute', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen' });
+WD.addStrings({ 'stat.cdaily': '{n} heute', 'pv.wkwp': 'Je kWp', 'grid.fossil': 'Fossil', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen' });
 // Warum? für Solar und Batterie (#50)
 WD.addStrings({
   'why.aria.pv': 'Warum liefert Solar gerade so viel?', 'why.aria.bat': 'Was macht die Batterie gerade?',
@@ -1276,7 +1400,7 @@ header>*{margin:3px 0 3px 8px}
 .live{width:8px;height:8px;border-radius:50%;background:rgb(var(--exp));margin-right:10px;position:relative}
 .live:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;background:rgb(var(--exp));opacity:0;pointer-events:none;animation:ping 2s infinite}
 @keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.5);opacity:0}}
-.clock{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500;margin-left:12px;font-size:.95rem}
+.clock{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500;margin-left:12px;font-size:1em}
 .pill{font-size:calc(.74rem*var(--ts,1));color:rgb(var(--mut));padding:6px 11px;border-radius:999px;background:var(--glass);border:1px solid var(--stroke)}
 .pill b{color:var(--txt);font-weight:650;font-variant-numeric:tabular-nums;margin-left:4px}
 .pill.pd:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:middle;position:relative;top:-1px;background:rgb(var(--c));box-shadow:0 0 0 1px rgba(var(--c),.35)}
@@ -1610,6 +1734,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 /* groups_columns: breite Gruppen verteilen ihre Einträge auf mehrere Spalten */
 .groups.gc-fixed .its{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));column-gap:16px}
 .narrow .consumers{margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));justify-content:stretch}
+/* #119: hoechstens zwei Verbraucher nebeneinander. Die Klasse setzt _fit, wenn die Karte am Handy schon am kleinsten Massstab ist: dann wird nichts anderes kleiner, nur die Kacheln werden lesbar */
+.s3d .node.d3slim{grid-template-columns:minmax(0,96px) minmax(0,1fr)}
+.s3d.cmp .node.d3slim{grid-template-columns:52px minmax(0,1fr)}
+.narrow.c2 .consumers{grid-template-columns:repeat(auto-fit,minmax(max(130px,calc(50% - 8px)),1fr))}
 /* compact: Kurzansicht fürs Handy, alles Wichtige auf einen Blick (Erzeuger neben dem Ring, Gruppen ohne Geräteliste) */
 .cmp{padding:14px}
 .cmp header{margin-bottom:10px}
@@ -1636,8 +1764,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11
 .cmp .tag{margin-top:6px;font-size:calc(.54rem*var(--ts,1));padding:2px 7px}
 .cmp .soc{margin-top:8px;height:7px}
 .cmp .soc-row{margin-top:4px;font-size:calc(.66rem*var(--ts,1))}
-.cmp .sub:not(.fco),.cmp .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp .c-sec{display:none}
+.cmp:not(.cmpd) .sub:not(.fco),.cmp:not(.cmpd) .soc-row span,.cmp .mix,.cmp .hub-lbl,.cmp .b-sub,.cmp .b-chips,.wrap.cmp .groups .its,.cmp:not(.cmpd) .c-sec{display:none}
+/* compact: info (ab Tablet): Kurzansicht mit allen Zeilen in den Kacheln und groesseren Zahlen */
+.wrap.cmpd .num,.wrap.cmpd .core .num{font-size:calc(1.7rem*var(--vs,1))}
+.wrap.cmpd .cons .num{font-size:calc(1.2rem*var(--vs,1))}
+.wrap.cmpd .grp .num{font-size:calc(1.3rem*var(--vs,1))}
+.wrap.cmpd .n-top{font-size:calc(.62rem*var(--ts,1))}
+.wrap.cmpd .sub,.wrap.cmpd .sub *,.wrap.cmpd .soc-row,.wrap.cmpd .soc-row *{font-size:calc(.66rem*var(--ts,1))}
+.wrap.cmpd .sub{margin-top:5px;line-height:1.4}
 .cmp .hub{max-width:130px}
+.wrap.cmp .bats{gap:10px 0}
 .cmp .core .hico{width:24px;height:24px;border-radius:8px;margin-bottom:2px}
 .cmp .core .hico ha-icon{--mdc-icon-size:16px}
 .cmp .core .num{font-size:calc(1.1rem*var(--vs,1)*var(--hs,1))}
@@ -2506,6 +2642,10 @@ class EnergyCockpitFlowCard extends HTMLElement {
     }
     const prev = this._scale;
     wrap.style.transform = ''; wrap.style.width = ''; card.style.height = '';
+    wrap.classList.remove('c2');
+    const n3d = this._s3d ? [...wrap.querySelectorAll('.node[data-k]')] : [];
+    const natural = () => n3d.forEach((n) => { if (n._nat3d) { n.classList.toggle('d3tall', n._nat3d[0]); n.classList.toggle('d3slim', n._nat3d[1]); } });
+    natural();
     if (this._c.fit_screen === false) return (this._scale = 1);
     const top = Math.max(0, this.getBoundingClientRect().top);
     const avail = window.innerHeight - top - (this._c.fit_margin === undefined ? 8 : this._c.fit_margin);
@@ -2516,9 +2656,34 @@ class EnergyCockpitFlowCard extends HTMLElement {
       wrap.style.width = (cw / s) + 'px';
       s = Math.max(0.55, Math.min(1, avail / wrap.offsetHeight));
     }
+    // #95 (iPad): Das Einpassen macht die Kacheln breiter, das Bild blieb aber ueber dem Text stehen. Nur bei grosser Schrift und
+    // nicht am Handy: bei der Endbreite neu einordnen, und nur behalten, wenn die Karte dadurch niedriger wird oder groesser dargestellt werden kann
+    if (s < 1 && !this._cmp && wrap.matches('.ts-l:not(.narrow),.ts-xl:not(.narrow)') && n3d.some((n) => n.classList.contains('d3tall'))) {
+      const fitS = () => Math.max(0.55, Math.min(1, avail / wrap.offsetHeight));
+      const classify = (k) => { wrap.style.width = (cw / k) + 'px'; this._class3d(wrap, n3d, this._mode); };
+      wrap.style.width = (cw / s) + 'px';
+      const before = wrap.offsetHeight * s;
+      classify(s);
+      let t = fitS();
+      classify(t);
+      t = Math.min(t, fitS()); // wird sie schmaler gestellt als zuletzt eingeordnet, dann nur breiter, nie enger
+      wrap.style.width = (cw / t) + 'px';
+      if (wrap.offsetHeight * t < before - 1 || t > s + 0.01) s = t;
+      else natural();
+    }
     // Kleine Abweichungen ignorieren: Jede Breitenänderung bricht Kacheln anders um und löst sonst die nächste Anpassung aus.
     // Vergrößern erst ab 4 %, Verkleinern ab 1,5 % (dann läuft wirklich etwas über).
     if (prev && cw === this._fitW && avail === this._fitA && ((s > prev && s - prev < 0.04) || (s < prev && prev - s < 0.015))) s = prev;
+    // #119: Erst nach dem Massstab entscheiden, damit zwei Verbraucher je Reihe die uebrige Karte nie verkleinern
+    if (s <= 0.551 && wrap.matches('.narrow.ts-l,.narrow.ts-xl')) wrap.classList.add('c2');
+    // compact: info: Beim Verbreitern koennen die Verbraucher anders umbrechen, die Karte waere dann unten abgeschnitten. Schrittweise nachfassen
+    if (s < 1 && wrap.classList.contains('cmpd')) {
+      for (let i = 0; i < 30 && s > 0.55; i++) {
+        wrap.style.width = (cw / s) + 'px';
+        if (wrap.offsetHeight * s <= avail) break;
+        s = Math.max(0.55, s - 0.01);
+      }
+    }
     if (s < 1) {
       wrap.style.width = (cw / s) + 'px';
       wrap.style.transform = 'scale(' + s + ')';
@@ -2549,13 +2714,29 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sw = wrap.style.width;
     wrap.style.width = '';
     const nodes = [...wrap.querySelectorAll('.node[data-k]')];
-    nodes.forEach((n) => n.classList.remove('d3tall'));
+    this._class3d(wrap, nodes, mode);
+    nodes.forEach((n) => { n._nat3d = [n.classList.contains('d3tall'), n.classList.contains('d3slim')]; });
+    wrap.style.width = sw;
+    this._forceFit = true;
+  }
+  // Ordnet jede Kachel bei der gerade eingestellten Breite ein: Bild daneben, klein daneben (d3slim) oder darueber (d3tall)
+  _class3d(wrap, nodes, mode) {
+    nodes.forEach((n) => n.classList.remove('d3tall', 'd3slim'));
     const ts = parseFloat(getComputedStyle(wrap).getPropertyValue('--ts')) || 1;
     // #67: Das Bild neben dem Text wächst mit der Schrift (bis 1,4×), also braucht die Kachel entsprechend mehr Breite
     const need = (this._cmp ? 185 : mode === 'wide' ? 320 : mode === 'narrow' ? 280 : 300) + (ts - 1) * 120 + (Math.min(ts, 1.4) - 1) * (this._cmp ? 52 : 132);
-    nodes.map((n) => n.offsetWidth).forEach((nw, i) => nodes[i].classList.toggle('d3tall', nw > 0 && nw < need));
-    wrap.style.width = sw;
-    this._forceFit = true;
+    // #95: Dazwischen eine Stufe: Bild bleibt neben dem Text, waechst aber nicht mit der Schrift. Sonst verdoppelt sich die Kachelhoehe schon durch 0,1 mehr Schrift
+    const slim = need - (Math.min(Math.max(ts, 1), 1.4) - 1) * (this._cmp ? 52 : 132);
+    nodes.map((n) => n.offsetWidth).forEach((nw, i) => {
+      nodes[i].classList.toggle('d3tall', nw > 0 && nw < slim);
+      nodes[i].classList.toggle('d3slim', nw >= slim && nw < need);
+    });
+    // Die Zwischenstufe nur, wenn darin nachgemessen nichts abgeschnitten wird oder ueber den Rand ragt, sonst Bild ueber den Text wie bisher
+    nodes.filter((n) => n.classList.contains('d3slim')).forEach((n) => {
+      const right = n.getBoundingClientRect().right, pic = n.querySelector('.o3d');
+      const cut = [...n.querySelectorAll('*')].some((x) => x !== pic && !(pic && pic.contains(x)) && !x.children.length && x.textContent.trim() && ((x.clientWidth && x.scrollWidth > x.clientWidth + 1) || x.getBoundingClientRect().right > right + 1));
+      if (cut) { n.classList.remove('d3slim'); n.classList.add('d3tall'); }
+    });
   }
   _layout() {
     // 3D: Die Linien enden am Ring um das Haus, nicht an der ganzen Hub-Fläche mit der Zahl
@@ -2570,13 +2751,15 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._mode = mode;
     }
     // compact: true/immer | auto (nur auf schmalen Bildschirmen, z. B. Handy) | false/aus (Standard)
-    const cm = this._c.compact, cmp = cm === true || cm === 'immer' || (cm === 'auto' && mode === 'narrow');
+    const cm = this._c.compact, cmp = cm === true || cm === 'immer' || cm === 'info' || (cm === 'auto' && mode === 'narrow');
     if (cmp !== !!this._cmp) {
       this._cmp = cmp;
       this._build();
       if (this._hass) this._update();
       return;
     }
+    // Am Handy waeren drei Spalten mit allen Zeilen zu eng, dort bleibt es bei der normalen Kurzansicht
+    wrap.classList.toggle('cmpd', cm === 'info' && mode !== 'narrow');
     if (this._s3d) this._tall3d(wrap, w, mode);
     const k0 = this._fit();
     const sr = st.getBoundingClientRect();
@@ -3237,6 +3420,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const u2 = on ? (this._via2 >= 0 ? row(T('pv.use.store'), this._fW(p2raw)) : useText(p2Home + p2Rest, 0, p2Exp)) : '';
       if (u2) parts2.push(u2);
       (c.pv2.strings || []).forEach((s) => parts2.push(row(esc(s.name || s.entity), this._fW(watt(h, s.entity)))));
+      // show_wkwp (#114): erzeugte Watt je installiertem kWp, zusaetzlich zu den Prozent
+      if (c.pv2.show_wkwp === true && this._kwp(c.pv2) > 0 && pv2 !== null) parts2.push(row(T('pv.wkwp'), String(Math.round(Math.max(0, pv2) / this._kwp(c.pv2))) + ' W'));
       // #104: Prognose heute der zweiten Anlage, wie bei der ersten
       if (c.pv2.forecast) {
         const f2 = h.states[c.pv2.forecast], u2f = f2 ? String(f2.attributes.unit_of_measurement || '') : '';
@@ -3260,6 +3445,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (u1) parts.push(u1);
       }
       (c.pv.strings || []).forEach((s) => parts.push(row(esc(s.name || s.entity), this._fW(watt(h, s.entity)))));
+      if (c.pv.show_wkwp === true && this._kwp(c.pv) > 0 && pv1 !== null) parts.push(row(T('pv.wkwp'), String(Math.round(Math.max(0, pv1) / this._kwp(c.pv))) + ' W'));
       // Prognose: Leistung (W, kW) oder Tagesprognose in kWh (z. B. Solcast "heute")
       // #69: compact_forecast zeigt in der Kurzansicht nur diese Zeile
       const fco = this._cmp && c.compact_forecast === true;
@@ -3288,6 +3474,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
       this._anim('grid', grid === null ? null : Math.abs(grid), el);
       this._set('.grid .tag', grid === null ? T('tag.offline') : Math.abs(grid) < 0.5 ? T('tag.balanced') : imp ? T('tag.import') : T('tag.export'));
       this._link('grid', on, imp, col, grid);
+      // co2_intensity (g/kWh, z. B. Electricity Maps) und co2_fossil (%): CO2 des laufenden Netzbezugs (#115)
+      if (c.grid.co2_intensity || c.grid.co2_fossil) {
+        const num = (id) => { const st = id && h.states[id], v = st ? parseFloat(st.state) : NaN; return isNaN(v) ? null : v; };
+        const ci = num(c.grid.co2_intensity), cf = num(c.grid.co2_fossil), g = [];
+        if (ci !== null && on && imp) { const gh = Math.abs(grid) / 1000 * ci; g.push(row('CO\u2082', '\u2248 ' + (gh < 1000 ? Math.round(gh) + ' g/h' : this._fk(gh / 1000) + ' kg/h'))); }
+        if (cf !== null) g.push(row(T('grid.fossil'), Math.round(cf) + ' %'));
+        this._set('.grid .sub', g.join(''), true);
+      }
     }
     bats.forEach((x) => {
       const key = this._bk(x.i), el = this._$(`[data-k="${key}"]`);
@@ -3623,7 +3817,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   const LABELS = {
     text_muted: 'Beschriftungen (sonst grau)', text: 'Werte und Titel',
     title: 'Titel', name: 'Anzeigename', icon: 'Symbol', minus: 'Differenz: abziehen (Sensor, W), z. B. Zähler 2 einer Zählerkaskade', plus: 'Differenz: dazurechnen (Sensor, W, optional)',
-    entity: 'Sensor (Leistung)', daily: 'Tageswert heute (kWh)', daily_name: 'Name der Tageswert-Kachel (optional)', daily_from_home: 'Tageswert von „Haus heute“ abziehen', price_ct: 'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)', secondary_mode: 'Zusatzwert anzeigen als', daily_ac: 'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', forecast: 'Prognose (Leistung in W/kW oder Tagesprognose in kWh)', forecast_tomorrow: 'Prognose morgen (kWh, z. B. Forecast.Solar)', forecast_day_after: 'Prognose übermorgen (kWh, optional)',
+    entity: 'Sensor (Leistung)', show_wkwp: 'Zusätzlich Watt je kWp anzeigen', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', daily: 'Tageswert heute (kWh)', daily_name: 'Name der Tageswert-Kachel (optional)', daily_from_home: 'Tageswert von „Haus heute“ abziehen', price_ct: 'Eigener Preis (Cent pro kWh, zeigt Kosten pro Stunde)', secondary_mode: 'Zusatzwert anzeigen als', daily_ac: 'Tagesertrag zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', forecast: 'Prognose (Leistung in W/kW oder Tagesprognose in kWh)', forecast_tomorrow: 'Prognose morgen (kWh, z. B. Forecast.Solar)', forecast_day_after: 'Prognose übermorgen (kWh, optional)',
     price: 'Preis (Sensor oder Helfer, pro kWh)', price_ct: 'oder fester Preis (Cent pro kWh)',
     invert: 'Vorzeichen umkehren', daily_import: 'Bezug heute (kWh)', daily_export: 'Einspeisung heute (kWh)',
     power_import: 'oder getrennt: Bezug aus dem Netz (Sensor, W)', power_export: 'oder getrennt: Einspeisung ins Netz (Sensor, W)', power_charge: 'oder getrennt: Ladeleistung (Sensor)', power_discharge: 'oder getrennt: Entladeleistung (Sensor)', power: 'Sensor Lade-/Entladeleistung', soc: 'Sensor Ladestand (%)', capacity_kwh: 'Kapazität (kWh)',
@@ -3644,12 +3838,12 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   const HOMECOL = [{ value: 'standard', label: 'Standard (Türkis)' }, { value: 'source', label: 'Farbe der größten Quelle (PV gelb, Speicher blau, Netz rot)' }];
   const STYLE = [{ value: 'flach', label: 'Flach: Kacheln und Ring (Standard)' }, { value: '3d', label: '3D: Haus, Solar, Netz und Speicher als Objekte' }];
   const HOUSE = [{ value: 'sattel', label: 'Satteldach (Standard)' }, { value: 'flach', label: 'Flachdach' }];
-  const COMPACT = [{ value: 'aus', label: 'Aus: ausführliche Ansicht (Standard)' }, { value: 'auto', label: 'Nur auf dem Handy' }, { value: 'immer', label: 'Immer' }];
+  const COMPACT = [{ value: 'aus', label: 'Aus: ausführliche Ansicht (Standard)' }, { value: 'auto', label: 'Nur auf dem Handy' }, { value: 'immer', label: 'Immer' }, { value: 'info', label: 'Immer, mit Zusatzinfos (Tablet)' }];
 
   // Listen als Platzhalter-Abschnitte "0", "1", ...: Home Assistant speichert sie als Objekt, die Karte macht daraus wieder eine Liste
   const extraFields = () => [ent('entity', ['sensor', 'binary_sensor', 'input_number', 'number']), txt('name'), txt('unit'), numb('decimals', 0, 4, 1), numb('warn_above', -1000000, 1000000, 0.1), numb('warn_below', -1000000, 1000000, 0.1), bool('no_name')];
   const slots = (n, titleOf, schemaOf) => Array.from({ length: n }, (_, i) => sec(String(i), titleOf(i + 1), schemaOf(i)));
-  const consumerFields = () => [ent('entity', ['sensor']), bool('invert', false), entm('minus', ['sensor']), entm('plus', ['sensor']), ent('daily', ['sensor']), txt('daily_name'), bool('daily_from_home', false), numb('price_ct', 0, 200, 0.01), { name: 'secondary_mode', selector: { select: { mode: 'dropdown', options: [{ value: 'zahl', label: 'Zahl (Standard)' }, { value: 'status', label: 'Status: EIN, AUS oder Unbekannt' }] } } }, txt('name'), { name: 'icon', selector: { icon: {} } }, txt('image'), txt('color'), ent('secondary', ['sensor']), txt('secondary_name'), numb('on_w', 0, 100000, 1), { name: 'size', selector: { select: { mode: 'dropdown', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'mittel', label: 'Mittel (eine Spalte, größere Zahl)' }, { value: 'gross', label: 'Groß (breite Kachel mit großer Zahl)' }] } } }];
+  const consumerFields = () => [ent('entity', ['sensor']), bool('invert', false), entm('minus', ['sensor']), entm('plus', ['sensor']), ent('daily', ['sensor']), txt('daily_name'), bool('daily_from_home', false), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01), { name: 'secondary_mode', selector: { select: { mode: 'dropdown', options: [{ value: 'zahl', label: 'Zahl (Standard)' }, { value: 'status', label: 'Status: EIN, AUS oder Unbekannt' }] } } }, txt('name'), { name: 'icon', selector: { icon: {} } }, txt('image'), txt('color'), ent('secondary', ['sensor']), txt('secondary_name'), numb('on_w', 0, 100000, 1), { name: 'size', selector: { select: { mode: 'dropdown', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'mittel', label: 'Mittel (eine Spalte, größere Zahl)' }, { value: 'gross', label: 'Groß (breite Kachel mit großer Zahl)' }] } } }];
   const itemFields = () => [ent('entity', ['sensor']), bool('invert', false), entm('minus', ['sensor']), entm('plus', ['sensor']), txt('name'), ent('secondary', ['sensor']), txt('secondary_name'), numb('on_w', 0, 100000, 1)];
   const groupFields = () => [
     txt('name'), { name: 'icon', selector: { icon: {} } }, txt('image'), txt('color'), numb('on_w', 0, 100000, 1), ent('entity', ['sensor']), txt('rest_name'),
@@ -3667,9 +3861,9 @@ if (!customElements.get('energy-cockpit-flow-card')) {
   WD.flowForm = () => ({
     schema: [
       txt('title'),
-      sec('pv', 'Solar', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')])), numb('kwp', 0, 1000, 0.01), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields)), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
-      sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')])), numb('kwp', 0, 1000, 0.01), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields)), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('add_to_home', false)]),
-      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields)), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor'])]),
+      sec('pv', 'Solar', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')])), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields)), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), bool('invert', false), ent('daily', ['sensor']), bool('daily_ac', false), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor'])]),
+      sec('pv2', 'Zweite Solaranlage (z. B. Balkonkraftwerk)', [sec('strings', 'Einzelne Strings (bis zu 8, mit Name und Leistung)', slots(8, (n) => `String ${n}`, () => [ent('entity', ['sensor']), txt('name')])), numb('kwp', 0, 1000, 0.01), bool('show_wkwp', false), numb('to_battery', 0, 6, 1), sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields)), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), txt('name'), ent('daily', ['sensor']), ent('forecast', ['sensor']), ent('forecast_tomorrow', ['sensor']), ent('forecast_day_after', ['sensor']), bool('add_to_home', false)]),
+      sec('grid', 'Netz', [sec('extra', 'Zusatzwerte (bis zu 6, z. B. Spannung, Strom, Temperatur)', slots(6, (n) => `Zusatzwert ${n}`, extraFields)), ent('alarm', ['sensor', 'binary_sensor']), ent('entity', ['sensor']), ent('power_import', ['sensor']), ent('power_export', ['sensor']), txt('name'), bool('invert', false), ent('daily_import', ['sensor']), ent('daily_export', ['sensor']), ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor'])]),
       sec('grid2', 'Zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Zähler)', [ent('entity', ['sensor']), txt('name'), ent('price', ['sensor', 'input_number', 'number']), numb('price_ct', 0, 200, 0.01)]),
       sec('battery', 'Batterie', [
         { name: 'big_value', selector: { select: { mode: 'dropdown', options: BIGV } } }, ent('self_consumption', ['sensor']),
@@ -3743,6 +3937,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
     { short: 'Solar', title: 'Solaranlage', text: 'Wähle den Sensor, der die aktuelle Erzeugung der PV-Anlage in Watt anzeigt.', fields: [
       { path: 'pv.entity', label: 'PV-Leistung', kind: 'power', hints: H(/pv|solar|photovolt|inverter|wechselrichter|erzeugung/i, /input|eingang|power|leistung/i) },
       { path: 'pv.kwp', label: 'Anlagenleistung (kWp)', kind: 'number', optional: true, step: '0.01', help: 'Optional. Zum Beispiel 9.8 für 9,8 kWp. Die Solar-Kachel zeigt dann rechts neben der Leistung in Prozent, wie viel von der Anlagenleistung gerade erzeugt wird (bei 4,9 kW und 9,8 kWp also 50 %).' },
+      { path: 'pv.show_wkwp', label: 'Zusätzlich Watt je kWp anzeigen', kind: 'bool', help: 'Optional, braucht die Anlagenleistung (kWp). Zeigt in der Solar-Kachel eine Zeile mit der erzeugten Leistung je installiertem kWp.' },
       { path: 'pv.strings.0.entity', label: 'String 1: Leistung', kind: 'power', optional: true, help: 'Optional. Einzelne Strings, zum Beispiel Süd und West. Die Solar-Kachel zeigt pro String eine Zeile mit Name und Leistung. Die Gesamtleistung oben bleibt der Sensor „PV-Leistung“.' },
       { path: 'pv.strings.0.name', label: 'String 1: Name', kind: 'text', optional: true },
       { path: 'pv.strings.1.entity', label: 'String 2: Leistung', kind: 'power', optional: true },
@@ -3760,7 +3955,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'pv.strings.7.entity', label: 'String 8: Leistung', kind: 'power', optional: true },
       { path: 'pv.strings.7.name', label: 'String 8: Name', kind: 'text', optional: true },
       { path: 'pv.invert', label: 'Solar: Vorzeichen umkehren', kind: 'bool', help: 'Aktivieren, wenn der Zähler die Erzeugung als negativen Wert meldet.' },
-      { path: 'pv.daily', label: 'Tagesertrag (kWh)', kind: 'energy', optional: true, hints: H(/tag|daily|today|heute|yield|ertrag/i, /pv|solar|inverter/i) },
+      { path: 'pv.daily', label: 'Tagesertrag (kWh)', kind: 'energy', optional: true, hints: H(/tag|daily|today|heute|yield|ertrag/i, /pv|solar|inverter/i), help: 'Tageswert in kWh, der um Mitternacht auf null springt. Für "Autarkie heute" und "Haus heute" unten in der Karte. Ohne diesen Wert und "Netzbezug heute" steht dort ein Strich.' },
       { path: 'pv.daily_ac', label: 'Tagesertrag zählt ohne Batterie-Ladung', kind: 'bool', help: 'Für Hybrid-Wechselrichter, deren Tagesertrag nur die Abgabe des Wechselrichters zählt. Zeichen dafür: "Autarkie heute" steht bei 0 %, und "Haus heute" ist viel zu niedrig. Braucht "Geladen heute" und "Entladen heute" beim Speicher.' },
       { path: 'pv.forecast', label: 'Prognose heute (kWh oder Leistung in W/kW)', kind: 'forecast', optional: true, hints: H(/forecast|prognose|solcast|production|produktion/i, /today|heute|now|jetzt/i), help: 'Eine Tagesprognose in kWh (zum Beispiel Forecast.Solar "Energie Produktion heute" oder Solcast "Prognose heute") erscheint als "Prognose heute" in kWh. Eine Leistungsprognose in W/kW zeigt "Prognose" in Watt.' },
       { path: 'pv.forecast_tomorrow', label: 'Prognose morgen (kWh)', kind: 'energy', optional: true, hints: H(/tomorrow|morgen/i, /forecast|prognose|solcast|production|produktion|ertrag/i), help: 'Erwartete Produktion für morgen, zum Beispiel von Forecast.Solar oder Solcast. Erscheint als Kachel "PV morgen" unten in der Karte.' },
@@ -3782,14 +3977,16 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'grid.invert', label: 'Vorzeichen umkehren', kind: 'bool', help: 'Aktivieren, wenn der Sensor bei Einspeisung positive Werte liefert.' },
       { path: 'grid.power_import', label: 'oder getrennt: Bezug aus dem Netz', kind: 'power', optional: true, hints: H(/grid|netz|meter|zähler|zaehler/i, /import|bezug|consum|purchase|buy/i), help: 'Nur wenn dein System zwei Sensoren hat (Bezug und Einspeisung, beide positiv). Dann das Feld "Netzleistung" leer lassen.' },
       { path: 'grid.power_export', label: 'oder getrennt: Einspeisung ins Netz', kind: 'power', optional: true, hints: H(/grid|netz|meter|zähler|zaehler/i, /export|einspeis|feed|sell/i) },
-      { path: 'grid.daily_import', label: 'Netzbezug heute (kWh)', kind: 'energy', optional: true, hints: H(/import|bezug|verbrauch|consumption/i, /tag|daily|today|heute/i) },
+      { path: 'grid.daily_import', label: 'Netzbezug heute (kWh)', kind: 'energy', optional: true, hints: H(/import|bezug|verbrauch|consumption/i, /tag|daily|today|heute/i), help: 'Tageswert in kWh, der um Mitternacht auf null springt. Für "Autarkie heute" und "Haus heute" unten in der Karte. Ohne diesen Wert und den Tagesertrag der Solaranlage steht dort ein Strich.' },
       { path: 'grid.daily_export', label: 'Einspeisung heute (kWh)', kind: 'energy', optional: true, hints: H(/export|einspeis|feed/i, /tag|daily|today|heute/i) },
+      { path: 'grid.co2_intensity', link: { href: 'https://www.home-assistant.io/integrations/co2signal', text: 'Anleitung: Electricity Maps' }, label: 'CO₂-Intensität (g/kWh)', kind: 'co2', optional: true, hints: H(/co2|co₂|carbon|electricity.?maps/i, /intens/i), help: 'Optional, zum Beispiel aus der Integration „Electricity Maps“. Beim Netzbezug zeigt die Netz-Kachel, wie viel CO₂ dabei pro Stunde entsteht.' },
+      { path: 'grid.co2_fossil', label: 'Anteil fossiler Energie (%)', kind: 'percent', optional: true, hints: H(/fossil/i), help: 'Optional. Zeigt den fossilen Anteil im Netzstrom.' },
       { path: 'grid2.entity', label: 'Zweiter Netzzähler, z. B. Wärmepumpe (Leistung in Watt)', kind: 'power', optional: true, help: 'Nur für einen zweiten Zähler mit eigenem Tarif, der nur Strom bezieht. Er erscheint als Kachel bei den Verbrauchern, zählt zum Hausverbrauch und im Ring zum Netz. Bei drei Phasen den Summen-Sensor nehmen.' },
       { path: 'grid2.name', label: 'Name des zweiten Zählers', kind: 'text', optional: true },
       { path: 'grid2.price', label: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', kind: 'price', optional: true },
       { path: 'grid2.price_ct', label: 'oder fester Preis (Cent pro kWh)', kind: 'number', optional: true, step: '0.01', help: 'Zum Beispiel 25.45. Der Preis zeigt die Kosten pro Stunde in der Kachel.' },
     ] },
-    { short: 'Batterie', title: 'Batteriespeicher', text: 'Überspringen, wenn du keine Batterie hast.', fields: [
+    { short: 'Batterie', title: 'Batteriespeicher', text: 'Überspringen, wenn du keine Batterie hast. Sonst wähle den Sensor für Laden und Entladen aus der Liste, die Karte schlägt hier nichts automatisch vor. Wer den Schritt überspringt, sieht die Batterie nicht.', fields: [
       { path: 'battery.power', label: 'Lade-/Entladeleistung', kind: 'power', optional: true, hints: H(/batter|akku|speicher|storage/i, /lade|charge|power|leistung/i) },
       { path: 'battery.power_charge', label: 'oder getrennt: Ladeleistung', kind: 'power', optional: true, hints: H(/batter|akku|speicher|storage/i, /lade|charge|input|eingang/i), help: 'Nur wenn dein System zwei Sensoren hat (Laden und Entladen getrennt). Dann das Feld oben leer lassen.' },
       { path: 'battery.power_discharge', label: 'oder getrennt: Entladeleistung', kind: 'power', optional: true, hints: H(/batter|akku|speicher|storage/i, /entlade|discharge|output|ausgang/i) },
@@ -3902,7 +4099,7 @@ if (!customElements.get('energy-cockpit-flow-card')) {
       { path: 'home_size', label: 'Größe der Zahl über dem Haus', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4: 1,5 macht die Zahl über dem Haus anderthalbmal so groß, zum Beispiel für ein Wandtablet. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
       { path: 'home_label_size', label: 'Größe von „Hausverbrauch“ unter der Zahl', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4 nur für die Beschriftung unter der Zahl am Haus. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
       { path: 'home_percentage_size', label: 'Größe der Prozente über der Zahl', kind: 'number', optional: true, step: '0.1', help: 'Optional. Ein Faktor von 0,5 bis 4 für die Anteile Solar, Batterie und Netz am Haus. Leer lassen heißt Standardgröße. Wirkt auch in der 3D-Ansicht.' },
-      { path: 'compact', label: 'Kurzansicht', kind: 'choice', options: COMPACT, help: 'Kompakte Übersicht auf einen Blick: Solar, Netz und Batterie neben dem Ring, Gruppen ohne Geräteliste, ohne Zusatztexte. Ein Tipp auf eine Gruppe zeigt alle ihre Geräte. "Nur auf dem Handy" zeigt auf dem Tablet weiter die ausführliche Ansicht.' },
+      { path: 'compact', label: 'Kurzansicht', kind: 'choice', options: COMPACT, help: 'Kompakte Übersicht auf einen Blick: Solar, Netz und Batterie neben dem Ring, Gruppen ohne Geräteliste, ohne Zusatztexte. Ein Tipp auf eine Gruppe zeigt alle ihre Geräte. "Nur auf dem Handy" zeigt auf dem Tablet weiter die ausführliche Ansicht. "Immer, mit Zusatzinfos" ist für Tablets gedacht: alle Zeilen in den Kacheln (Ladestand, Strings, Voll um), aber flacher, so passt auch große Schrift ohne Scrollen auf den Bildschirm. Am Handy wirkt es wie "Immer".' },
       { path: 'weather', label: 'Wetter (Himmelsband)', kind: 'weather', optional: true, hints: H(/forecast|home|haus|zuhause|dwd|met|wetter/i), help: 'Optional. Zeigt unter der Kopfzeile ein Band mit dem Wetter der nächsten Stunden, dazu Temperatur sowie Sonnenaufgang und -untergang. Die Stundenwerte brauchen eine Wetter-Integration mit Vorhersage (zum Beispiel Met.no oder Deutscher Wetterdienst). Im YAML-Editor schaltet weather: auto die erste vorhandene Wetter-Entität ein.' },
       { path: 'why', label: 'Warum?-Erklärung (? an Netz, Solar und Batterie)', kind: 'bool', help: 'Optional. Zeigt an der Netz-, der Solar- und der Batterie-Kachel ein „?“. Ein Tipp erklärt in einfachem Deutsch, woher der Netzbezug oder die Einspeisung kommt, warum Solar gerade so viel oder so wenig liefert und was die Batterie gerade tut oder warum sie nichts tut. Je mehr Verbraucher in der Karte stehen, desto genauer wird die Erklärung. Nur an einer Kachel: im YAML-Editor `why: [grid]`, `why: [pv]` oder `why: [battery]`.' },
       { path: 'animations', label: 'Animationen', kind: 'choice', options: [{ value: 'auto', label: 'Wie am Gerät eingestellt (Standard)' }, { value: 'always', label: 'Immer, auch bei "Bewegung reduzieren"' }, { value: 'off', label: 'Aus (spart Rechenleistung, z. B. ältere Wandtablets)' }], help: 'Ist am Handy oder Tablet "Bewegung reduzieren" eingeschaltet (iPhone: Einstellungen → Bedienungshilfen → Bewegung), stehen Linien und Ring still. "Immer" animiert trotzdem. "Aus" hält alle Bewegungen an, auch das Hochzählen der Zahlen, und entlastet schwache Geräte.' },
@@ -4089,6 +4286,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .mid .rooms{grid-template-columns:repeat(3,minmax(0,1fr))}
 .narrow{padding:16px}
 .narrow .rooms{grid-template-columns:1fr 1fr}
+.narrow .rooms .room:only-child{grid-column:1/-1}
 .narrow .hero{flex-direction:column;align-items:stretch}
 .narrow .kpi{margin:0 0 12px}
 .dv.tvon.t-media .ic{animation:flick 3.2s ease-in-out infinite}
@@ -4368,9 +4566,13 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const per = this._per;
       try {
         const s = perStart(per);
-        const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: s.toISOString(), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
+        // #143: Der erste Zeitabschnitt einer Abfrage bekommt von HA mitunter keinen (oder einen falschen) Startwert und liefert dann
+        // den ganzen Zählerstand als "Änderung". Darum etwas früher beginnen und die Zeilen vor dem Start danach verwerfen.
+        const back = new Date(s.getTime() - (per === 'year' ? 35 : 2) * 864e5);
+        const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: back.toISOString(), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
         if (per !== this._per) { this._eLoading = false; return; }
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
+        Object.keys(r || {}).forEach((id) => { if (Array.isArray(r[id])) r[id] = r[id].filter((x) => ts(x) >= s.getTime()); });
         const pos = (v) => (v > 0 ? v : 0);
         // Hausverbrauch und Netzanteil je Intervall: Haus = PV + Bezug - Einspeisung - Batterie laden + Batterie entladen
         const slot = {};
@@ -4447,7 +4649,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         if (d.extra && h.states[d.extra]) parts.push(esc(h.states[d.extra].state + (d.extra_unit || '')));
         const ref = d.chans.length ? h.states[d.chans[0].entity] : h.states[d.entity];
         if (d.type === 'fridge' && w !== null) parts.push(d.alt_w && w > d.alt_w ? (d.alt_label ? esc(d.alt_label) : T('dev.extra')) : run ? '❄ ' + T('dev.cooling') : T('dev.pause'));
-        else if (ref && d.type !== 'media') parts.push(on ? T('dev.since') + ' ' + dur(now - new Date(ref.last_changed).getTime()) : T('dev.off'));
+        // Ohne Schalter (nur Leistungssensor) aendert sich last_changed mit jedem Messwert: "seit 1 min" waere falsch, deshalb nur an oder aus
+        else if (ref && d.type !== 'media') parts.push(!on ? T('dev.off') : !d.chans.length && /^sensor\./.test(d.entity || '') ? T('dev.on') : T('dev.since') + ' ' + dur(now - new Date(ref.last_changed).getTime()));
         const sb = el.querySelector('.sb'), html = parts.join('  ·  ');
         if (sb.innerHTML !== html) sb.innerHTML = html;
         const pb = el.querySelector('.pbar i');
@@ -4640,7 +4843,17 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       return r.area_id || (r.device_id && devs[r.device_id] && devs[r.device_id].area_id) || '';
     };
     const groups = {};
-    power.forEach((e) => {
+    // Wechselrichter, Netzzaehler, Speicher und Co. sind keine Verbraucher. Mit eigenem Schalter (Steckdose) bleibt ein Geraet,
+    // ausser es ist eindeutig die Erzeugung
+    const infra = /grid|netz|smart.?meter|power.?meter|stromz|inverter|wechselrichter|solar|(^|[ _.])pv|batter|akku|speicher|balkonkraft|bkw|hausverbrauch|house.?load|home.?(load|consumption)|einspeis|bezug|eingangsleistung|mppt|forecast|prognose/i;
+    const gen = /inverter|wechselrichter|balkonkraft|bkw|solarbank/i;
+    const isInfra = (e) => {
+      const d = devs[devOf(e.id)];
+      const t = e.id + ' ' + e.name + ' ' + ((d && (d.name_by_user || d.name)) || '');
+      const plug = devOf(e.id) && sw.some((s) => devOf(s.id) === devOf(e.id) && /^(switch|light)\./.test(s.id));
+      return gen.test(t) || (!plug && infra.test(t));
+    };
+    power.filter((e) => !isInfra(e)).forEach((e) => {
       const dk = devOf(e.id) || e.id;
       if (!groups[dk]) groups[dk] = { power: e, area: areaOf(e.id), dev: devOf(e.id) };
     });
@@ -5637,11 +5850,11 @@ WD.addStrings({
   'st.eff': 'Wirkungsgrad', 'st.bat': 'Batterie', 'st.sum': 'Gesamt', 'st.solar': 'Solar', 'st.recon': 'am {d}', 'st.cycles': 'Batteriezyklen', 'st.temp': 'Temperatur', 'st.soh': 'Gesundheit', 'st.pvall': 'Solar gesamt',
   'st.r.pv': 'Erzeugung', 'st.r.self': 'Selbst genutzt', 'st.r.fed': 'Einspeisung', 'st.r.drawn': 'Bezug', 'st.r.selfq': 'Eigenverbrauch', 'st.r.cons': 'Verbrauch',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>von {i} {cur} Investition</small>", 'st.eta': "Amortisation ca. <b>{y} {cur}</b> pro Jahr", "st.eta.d": "fertig ca. <b>{yr}</b>", 'st.paid': '<b>Anlage hat sich bezahlt gemacht 🎉</b>', 'st.eta.far': 'Prognose noch nicht aussagekräftig', 'st.price.warn': '⚠ Strompreis nur {p} ct/kWh: Das Feld erwartet <b>Cent</b> (zum Beispiel 23.88), nicht Euro.',
-  'st.glcost': "<b>{x}</b><i>{cur}</i><small>pro Jahr</small>", 'st.gltip': 'Niedrigster Stundenmittelwert 0–5 Uhr, Median der letzten {n} Nächte', 'st.gl100': "100 W weniger ≈ {x} {cur} pro Jahr",
+  'st.glcost': "<b>{x}</b><i>{cur}</i><small>pro Jahr</small>", 'st.gltip': 'Niedrigster Stundenmittelwert 0–5 Uhr, Median der letzten {n} Nächte', 'st.gl100': "100 W weniger ≈ {x} {cur} pro Jahr", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>pro Jahr zum 7-Tage-Durchschnittspreis</small>", 'st.gl100.avg': "100 W weniger ≈ {x} {cur} pro Jahr zum 7-Tage-Durchschnittspreis", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>pro Jahr zum 7-Tage-Preis nach Netzbezug</small>", 'st.gl100.imp': "100 W weniger ≈ {x} {cur} pro Jahr zum 7-Tage-Preis nach Netzbezug",
   'st.full': '× voll', 'st.note': 'Netzstrom {p} ct/kWh · Einspeisung {f} ct/kWh · {g} · Amortisation mit heutigen Preisen geschätzt', 'st.note.nofee': 'reine Energiekosten ohne Grundgebühr', 'st.note.fee': 'Stromkosten Netz mit Grundpreis',
   'st.noprice': 'Preise (grid_price, feed_in) konfigurieren, um Kosten und Ersparnis zu sehen', 'st.nodata': 'noch keine Daten', 'st.vsprev': 'ggü. Vorjahr',
   'st.import': 'Bezug', 'st.export': 'Einspeisung',
-  'st.week': 'Woche', 'st.g2name': 'Zweiter Zähler', 'st.g2of': 'davon {n}', 'st.basefee': 'davon Grundpreis', 'st.bud.title': 'Jahresbudget Netzbezug', 'st.bud.of': '{ist} von {goal} kWh Netzbezug', 'st.bud.soll': 'Soll bis heute', 'st.bud.abw': 'Abweichung Ist − Soll', 'st.bud.fc': 'Hochrechnung', 'st.bud.fcabw': 'Abweichung zum Ziel', 'st.bud.lin': 'Soll gleichmäßig übers Jahr', 'st.bud.hist': 'Soll folgt dem Verlauf von {y}', 'st.bud.goal': 'Jahresziel', 'st.bud.since': 'Messdaten erst seit {d}: Soll und Hochrechnung gelten für diesen Zeitraum und sind vorläufig', 'st.cc.group': 'Gruppe', 'st.cc.title': "Kosten pro Verbraucher", 'st.cc.meas': 'gemessen', 'st.cc.est': 'nach Haus-Mix', 'st.cc.cost': 'Netzkosten', 'st.cc.saved': 'Ersparnis', 'st.cc.nohist': 'Nur für Heute, Woche, Monat und das laufende Jahr. Für „Gesamt“ gibt es hier keine Werte', 'st.cc.grid': 'Netz', 'st.cc.bat': 'Batterie', 'st.cc.pv': 'Solar', 'st.cc.upto': 'bis {x} {cur}/h', 'st.cc.unitW': '{id} misst Leistung ({u}). Nötig ist ein Zähler in kWh.', 'st.cc.nostat': 'Keine kWh-Statistik für {id}. Nötig ist ein Zähler mit state_class total_increasing.', 'st.cc.missing': '{id} gibt es nicht.',
+  'st.week': 'Woche', 'st.cc.loading': 'Wird geladen …', 'st.load.now': 'Lädt:', 'st.load.update': 'Zeigt den letzten Besuch, lädt neu:', 'st.load.month': 'Monatswerte', 'st.load.day': 'Tageswerte', 'st.load.base': 'Grundlast', 'st.load.today': 'Heute', 'st.load.cc': 'Kosten pro Verbraucher', 'st.load.prices': 'Stundenpreise', 'st.load.co2': 'CO₂', 'st.load.hy': 'dieses Jahr', 'st.load.hv': 'Vorjahre', 'st.load.hc': 'Stundenwerte des Jahres', 'st.past.loading': 'Vergangenheit lädt …', 'st.load.done': 'Geladen in {s} s, am längsten: {n} ({t} s)', 'st.g2name': 'Zweiter Zähler', 'st.g2of': 'davon {n}', 'st.basefee': 'Anteil Grundpreis', 'st.cc.gridchg': 'davon Netzladung Batterie', 'st.cc.rest': 'Nicht erfasst', 'st.co2.grid': 'Netzbezug', 'st.co2.avoid': 'Ersparnis', 'st.co2.fossil': 'Fossil', 'st.co2.help': 'Netzbezug: CO₂, das durch deinen Strom aus dem Netz entstanden ist. Ersparnis: CO₂, das selbst genutzter Solarstrom vermieden hat. Gerechnet Stunde für Stunde mit der CO₂-Intensität.', 'st.co2.help.f': 'Fossil: Anteil fossiler Energie in deinem Netzbezug (grün bis 20 %, gelb bis 50 %, darüber rot).', 'st.co2.src': 'Quelle der CO₂-Werte ist die Integration', 'st.co2.since': 'CO₂-Werte seit {d}', 'st.bud.title': 'Jahresbudget Netzbezug', 'st.bud.of': '{ist} von {goal} kWh Netzbezug', 'st.bud.soll': 'Soll bis heute', 'st.bud.abw': 'Abweichung Ist − Soll', 'st.bud.fc': 'Hochrechnung', 'st.bud.fcabw': 'Abweichung zum Ziel', 'st.bud.lin': 'Soll gleichmäßig übers Jahr', 'st.bud.hist': 'Soll folgt dem Verlauf von {y}', 'st.bud.goal': 'Jahresziel', 'st.bud.since': 'Messdaten erst seit {d}: Soll und Hochrechnung gelten für diesen Zeitraum und sind vorläufig', 'st.cc.group': 'Gruppe', 'st.cc.title': "Kosten pro Verbraucher", 'st.cc.meas': 'gemessen', 'st.cc.est': 'nach Haus-Mix', 'st.cc.cost': 'Netzkosten', 'st.cc.saved': 'Ersparnis', 'st.cc.nohist.p': 'Nur für Heute, Woche, den laufenden Monat und das laufende Jahr. Für frühere Monate und Jahre gibt es hier keine Werte', 'st.cc.nohist': 'Nur für Heute, Woche, Monat und das laufende Jahr. Für „Gesamt“ gibt es hier keine Werte', 'st.cc.grid': 'Netz', 'st.cc.bat': 'Batterie', 'st.cc.pv': 'Solar', 'st.cc.upto': 'bis {x} {cur}/h', 'st.cc.unitW': '{id} misst Leistung ({u}). Nötig ist ein Zähler in kWh.', 'st.cc.nostat': 'Keine kWh-Statistik für {id}. Nötig ist ein Zähler mit state_class total_increasing.', 'st.cc.missing': '{id} gibt es nicht.',
   'st.n.pv': 'Solar heute', 'st.n.imp': 'Netzbezug heute', 'st.n.exp': 'Einspeisung heute', 'st.n.chg': 'Batterie geladen heute', 'st.n.dis': 'Batterie entladen heute',
   'st.d.none': '{n}: {id} liefert gerade keinen Wert.', 'st.d.nonefb': '{n}: {id} liefert gerade keinen Wert. Die Karte rechnet ihn aus dem Gesamtzähler.',
   'st.d.big': '{n}: {id} zeigt {v} kWh. Das ist mehr als der Gesamtzähler seit Mitternacht. Steckt dort ein Gesamtzähler statt eines Tageswerts?',
@@ -5655,8 +5868,8 @@ WD.addStrings({
 /* ---- stats-card.js ---- */
 /* energy-cockpit-stats-card (abgeleitet aus energy-stats-card v1.0.1) – Statistik: Geld, Amortisation, Grundlast, Monatsvergleich, Batterie */
 (() => {
-  const Date = EC_TIME.Date;
   const { nf, haNavigate, T, setLocale, cur, esc } = WD;
+  const Date = WD.ZDate; // #132: Kalenderfelder in der Zeitzone von Home Assistant (WD.state.tz), nicht des Geräts
   const fEur = (v) => (v === null || v === undefined || !isFinite(v) ? '—' : nf(v, Math.abs(v) < 100 ? 2 : 0));
   const fKwh = (v, d) => (v === null || v === undefined || !isFinite(v) ? '—' : nf(v, typeof d === 'number' ? d : Math.abs(v) >= 100 ? 0 : 1));
   const fPct = (v, d) => (v === null || !isFinite(v) ? '—' : (typeof d === 'number' ? nf(Math.max(0, Math.min(1, v)) * 100, d) : Math.round(Math.max(0, Math.min(1, v)) * 100)) + ' %');
@@ -5684,6 +5897,15 @@ ha-card{background:radial-gradient(120% 80% at 50% 0%,var(--bg1) 0%,var(--bg0) 6
 .wrap{padding:22px;position:relative;transform-origin:0 0;box-sizing:border-box}
 .wrap:before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:radial-gradient(40% 30% at 15% 15%,rgba(var(--pv),.09),transparent 70%),radial-gradient(40% 35% at 85% 60%,rgba(var(--home),.08),transparent 70%)}
 header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-bottom:18px;row-gap:18px}
+/* Ladeanzeige im Abstand unter dem Kopf: verschiebt nichts */
+.load{position:absolute;left:0;right:0;top:100%;margin-top:1px;font-size:calc(.7rem*min(var(--ts,1),1.15));line-height:1.2;color:rgb(var(--mut));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+.load.on{display:block}
+.chart.wait .bars{position:relative}
+.chart.wait .bars:after{content:attr(data-w);position:absolute;left:0;top:0;width:75%;text-align:center;font-size:calc(.8rem*min(var(--ts,1),1.2));color:rgb(var(--mut));pointer-events:none}
+.load i{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgb(var(--home));margin-right:6px;animation:ldp 1.1s ease-in-out infinite}
+.load.done i{display:none}
+@keyframes ldp{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.load i{animation:none}}
 .title{font-size:calc(1.05rem*var(--ts,1));font-weight:650;margin-right:auto;display:flex;align-items:center}
 .title .ico{margin-right:10px}
 .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(var(--c,var(--home)),.16);color:rgb(var(--c,var(--home)));flex:none}
@@ -5698,6 +5920,9 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .lbl i{width:7px;height:7px;border-radius:50%;background:rgb(var(--c));box-shadow:0 0 0 1px rgba(var(--c),.35);margin-right:7px}
 .money{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:14px;gap:14px}
 .money.three{grid-template-columns:repeat(3,1fr)}
+.money.two,.money.three.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.money.three.two .m:last-child{grid-column:1 / -1}
+.money.two.one,.money.three.two.one{grid-template-columns:minmax(0,1fr)}
 .m .v{display:flex;align-items:baseline;margin-top:10px}
 .m .num{font-size:calc(2rem*var(--vs,1));font-weight:800;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:rgb(var(--c));text-shadow:none}
 .m .unit{font-size:calc(.95rem*var(--ts,1));font-weight:700;color:rgb(var(--c));opacity:.8;margin-left:5px}
@@ -5747,6 +5972,18 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .h-amo:not(.h-gl) .duo,.h-gl:not(.h-amo) .duo{grid-template-columns:1fr}
 .h-chart .chart{display:none}
 .h-footer footer{display:none}
+.h-temp .stat-temp{display:none}
+.co2{margin-top:12px}
+.co2 .ch{display:flex;align-items:center;gap:8px}
+.co2 .qm{margin-left:auto;width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgb(var(--home));background:transparent;color:rgb(var(--home));font:700 13px/1 inherit;cursor:pointer;padding:0}
+.co2 .cg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:8px}
+.co2 .cg>div{min-width:0}
+.co2 .cg small{display:block;color:rgb(var(--mut));font-size:calc(.72rem*var(--ts,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co2 .cg b{display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-size:calc(2rem*var(--vs,1));font-weight:800;letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}
+.co2 .cg b small{display:inline;font-size:calc(.95rem*var(--ts,1));letter-spacing:0;overflow:visible;color:inherit;opacity:.8}
+.co2 .expl a{color:rgb(var(--home))}
+.co2 .cg b.c-imp{color:rgb(var(--imp))}.co2 .cg b.c-sav{color:rgb(var(--sav))}.co2 .cg b.c-mid{color:rgb(var(--pv))}
+.co2 .hint,.co2 .expl{color:rgb(var(--mut));font-size:calc(.7rem*var(--ts,1));margin-top:6px}
 .narrow .bgrid{grid-template-columns:1fr 1fr}
 .gl .big{display:flex;align-items:baseline;margin-top:10px}
 .gl .big{flex-wrap:wrap}
@@ -5806,6 +6043,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 .cc-sum .cc-p{padding:5px 12px;border-radius:999px;background:rgba(var(--ov),.06);border:1px solid var(--stroke)}
 .cc-sum b{color:rgb(var(--imp));font-weight:700}
 .cc-sum b.s{color:rgb(var(--sav))}
+.narrow .cc-sum .cc-gc{order:1}
 .cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));grid-gap:12px;gap:12px}
 .ccard{position:relative;min-width:0;padding:14px 15px 13px;border-radius:18px;background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%);border:1px solid rgba(var(--c),.2);transition:opacity .4s}
 .ccard.idle{opacity:.62}
@@ -5841,7 +6079,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 .cc-warn ha-icon{--mdc-icon-size:14px;width:14px;height:14px;vertical-align:-2px;margin-right:5px}
 .wide{padding:24px 30px}
 .wide .title{font-size:calc(1.25rem*var(--vs,1))}
-.wide .m .num{font-size:calc(2.4rem*var(--vs,1))}
+.wide .m .num{font-size:calc(2.4rem*var(--vs,1))}.wide .co2 .cg b{font-size:calc(2.4rem*var(--vs,1))}
 .wide .bars{height:140px}
 .narrow{padding:16px}
 .narrow .money{grid-template-columns:1fr 1fr}
@@ -5853,6 +6091,33 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 .narrow .cc-live{margin:9px 0 0 46px}
 @media (prefers-reduced-motion:reduce){.pfill:after,.col.now .b.cur,.cc-live:before{animation:none}}
 `;
+
+  // Kosten je Verbraucher: Stunden der abgeschlossenen Monate je Verbindung merken. Home Assistant baut die Karte beim Wechsel der Ansicht neu auf,
+  // ohne diesen Speicher lädt jeder Besuch das ganze Jahr noch einmal
+  const PAST = new WeakMap();
+  // Zuletzt berechnete Werte: Beim erneuten Oeffnen stehen sie sofort da, waehrend die Karte neu laedt (#95)
+  const SNAP = ['_td', '_tdDay', '_m', '_impStart', '_rec', '_nights', '_ccV', '_ccW', '_ccBad', '_ccPriced', '_hpV', '_glAvg', '_glMode', '_co2', '_noYear', '_noHist', '_noPast', '_co2NoPast', '_histData'];
+  const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
+  // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
+  // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
+  const CACHE = 'ecs:0.49.22-wekog.1:';
+  const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
+  const keepGet = (store, k) => {
+    if (store.has(k)) return store.get(k);
+    try { const v = JSON.parse(window.localStorage.getItem(k)); if (v) store.set(k, v); return v || null; } catch (e) { return null; }
+  };
+  const keepSet = (store, k, v) => {
+    store.set(k, v);
+    try {
+      const ls = window.localStorage;
+      Object.keys(ls).forEach((x) => { if (x.startsWith('ecs:') && !x.startsWith(CACHE)) ls.removeItem(x); });
+      // Jede geänderte Karteneinstellung hat eigene Einträge: nur die neuesten behalten
+      const at = (x) => { try { return JSON.parse(ls.getItem(x)).at || 0; } catch (e) { return 0; } };
+      Object.keys(ls).filter((x) => x.startsWith(CACHE) && x !== k).sort((a, b) => at(b) - at(a)).slice(15).forEach((x) => ls.removeItem(x));
+      ls.setItem(k, JSON.stringify(v));
+    } catch (e) { /* Speicher voll oder gesperrt: dann nur bis zum Neuladen merken */ }
+  };
+  const today0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(); };
 
   class EnergyCockpitStatsCard extends HTMLElement {
     constructor() {
@@ -5880,6 +6145,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         return;
       }
       this._c = Object.assign({ battery_capacity_kwh: 0 }, c);
+      this._raw = JSON.stringify(c);
       this._dec = WD.decOf(c);
       // Mehrere Speicher: Zähler dürfen als Liste angegeben werden, die Karte summiert sie
       const lst = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : (v ? [v] : []))).filter(Boolean);
@@ -5907,6 +6173,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       }).filter((x) => x.grid || x._parts || (typeof x.energy === 'string' && x.energy));
       // grid_price_history (optional): frühere Preise. "until" ist JJJJ-MM-TT oder JJJJ-MM, sortiert gilt der erste passende Eintrag
       this._c._ph = lst(c.grid_price_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
+      // cost_rest (optional, #95): bei "Kosten pro Verbraucher" zusaetzlich "Nicht erfasst" = Hausverbrauch minus alle Verbraucher, je Stunde
+      if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, icon: 'mdi:help-circle-outline', color: '148,163,184' });
+      // month_select (optional, #117): Monatsbalken antippen, dann zeigen die Geldkacheln diesen Monat
+      this._c._msel = c.month_select === true;
+      this._msel = null;
+      // co2_intensity (g/kWh) und co2_fossil (%), z. B. Electricity Maps (#115)
+      this._c._co2 = typeof c.co2_intensity === 'string' ? c.co2_intensity.trim() : '';
+      this._c._co2f = this._c._co2 && typeof c.co2_fossil === 'string' ? c.co2_fossil.trim() : '';
+      this._co2 = null; this._co2Past = null;
       // grid_base_fee (optional, #57): Grundpreis in Euro pro Monat. grid_base_fee_history: frühere Grundpreise {until, eur}, "until" wie bei grid_price_history
       { const bf = parseFloat(String(c.grid_base_fee).replace(',', '.')); this._c._bf = bf > 0 ? bf : 0; }
       this._c._bfh = lst(c.grid_base_fee_history).filter((x) => x && x.until && !isNaN(parseFloat(String(x.eur).replace(',', '.')))).map((x) => ({ until: String(x.until), eur: Math.max(0, parseFloat(String(x.eur).replace(',', '.'))) })).sort((a, b) => (a.until < b.until ? -1 : 1));
@@ -5914,7 +6189,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // grid_price_times (optional, #105): Preise nach Uhrzeit. Schaltet die Rechnung Stunde für Stunde ein, auch ohne Preis-Sensor
       this._c._pt = WD.priceTimes(c.grid_price_times);
       this._c._hp = (c.hourly_pricing === true && typeof c.grid_price === 'string' && !!c.grid_price.trim()) || this._c._pt.length > 0;
-      this._ccY = null; this._ccV = null; this._hpV = null; this._hpOld = null; this._h5 = {};
+      // baseload_avg_price (optional): Grundlast-Kachel zum Mittel der Stundenpreise der letzten 7 Tage statt zum Preis dieser Stunde. Standard: aus, nur zusammen mit hourly_pricing.
+      // true: jede Stunde gleich gewichtet ('avg'). 'import': nach dem Netzbezug (grid_import_total) der Stunde gewichtet, ohne Bezugsdaten wie true. Alles andere: aus
+      const gla = c.baseload_avg_price === true ? 'avg' : c.baseload_avg_price === 'import' ? 'import' : '';
+      this._c._gla = this._c._hp ? gla : '';
+      // baseload_import_entity (optional): eigener Bezugszähler nur für die Gewichtung bei 'import', z. B. ohne Wallbox. Sonst grid_import_total
+      this._c._gli = typeof c.baseload_import_entity === 'string' ? c.baseload_import_entity.trim() : '';
+      this._noYear = false; this._noHist = false; this._noPast = false; this._co2NoPast = false; this._histData = null;
+      this._ccY = null; this._ccV = null; this._hpV = null; this._hpOld = null; this._h5 = {}; this._glAvg = null; this._glMode = '';
       // grid2_total (optional, #29): zweiter Netzzähler (z. B. Wärmepumpe mit eigenem Tarif, nur Bezug) in kWh. Eigener Preis: grid2_price oder grid2_price_ct, sonst der normale
       this._c._g2 = typeof c.grid2_total === 'string' && c.grid2_total ? c.grid2_total : '';
       this._c._g2n = typeof c.grid2_name === 'string' ? c.grid2_name.trim() : '';
@@ -5922,7 +6204,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       this._c._bud = typeof c.budget_kwh === 'number' ? c.budget_kwh : typeof c.budget_kwh === 'string' && c.budget_kwh.trim() ? c.budget_kwh.trim() : null;
       this._c._budHist = c.budget_profile === 'history';
       // hide (optional, #35): einzelne Bereiche ausblenden. monthly (Diagramm PV-Ertrag pro Monat), amortisation, baseload (Grundlast), footer (Rekordtag, Wirkungsgrad ...), money (die vier Kacheln oben)
-      const HIDE = { monthly: 'chart', chart: 'chart', amortisation: 'amo', amortization: 'amo', amortisierung: 'amo', baseload: 'gl', grundlast: 'gl', footer: 'footer', fusszeile: 'footer', money: 'money', kacheln: 'money' };
+      const HIDE = { monthly: 'chart', chart: 'chart', amortisation: 'amo', amortization: 'amo', amortisierung: 'amo', baseload: 'gl', grundlast: 'gl', footer: 'footer', fusszeile: 'footer', money: 'money', kacheln: 'money', battery_temp: 'temp', batterietemperatur: 'temp' };
       this._c._hc = [...new Set(lst(c.hide).reduce((a, x) => a.concat(String(x).split(/[,;\s]+/)), []).map((x) => HIDE[x.trim().toLowerCase()]).filter(Boolean))].map((k) => 'h-' + k).join(' ');
       // start_period (optional): Reiter beim Öffnen. Standard ist der Monat
       this._c._start = ['day', 'week', 'month', 'year'].includes(c.start_period) ? c.start_period : '';
@@ -5961,7 +6243,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       window.addEventListener('resize', this._onResize);
       this._sched();
     }
-    disconnectedCallback() { if (this._ro) this._ro.disconnect(); window.removeEventListener('resize', this._onResize); }
+    disconnectedCallback() { if (this._ro) this._ro.disconnect(); window.removeEventListener('resize', this._onResize); clearInterval(this._ldI); clearTimeout(this._ldT); }
     _$(s) { return this.shadowRoot.querySelector(s); }
     _sched() {
       if (this._lr) return;
@@ -5972,7 +6254,21 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (!w || !wrap) return;
       wrap.classList.toggle('wide', w >= 900);
       wrap.classList.toggle('narrow', w < 600);
+      // Grosse Schrift auf Tabletbreite (#95): Passen die Geldkacheln nicht nebeneinander, ragten sie rechts aus der Karte. Dann zu zweit.
+      // Erst nach dem Einpassen pruefen, damit sich nichts aendert, wo sie heute passen. Reicht auch zu zweit nicht (Handy), dann untereinander
+      const money = this._$('.money');
+      if (money) money.classList.remove('two', 'one');
       this._fit();
+      for (const k of ['two', 'one']) {
+        // Nur mit groesserer Schrift: in normaler Groesse bleibt alles wie bisher
+        if (!this._bigText() || !money || !money.clientWidth || money.scrollWidth <= money.clientWidth + 1) break;
+        money.classList.add(k);
+        this._fit();
+      }
+    }
+    _bigText() {
+      const v = String(this._c.text_size == null ? '' : this._c.text_size).trim();
+      return v === 'gross' || v === 'sehr_gross' || parseFloat(v.replace(',', '.')) > 1;
     }
     _fit() {
       const wrap = this._$('.wrap'), card = this._$('ha-card');
@@ -5980,6 +6276,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       wrap.style.transform = ''; wrap.style.width = ''; card.style.height = '';
       this._fs = null;
       if (this._c.fit_screen === false) return 1;
+      // Wer text_size groesser stellt, will die Groesse auch sehen: dann nicht auf eine Bildschirmhoehe verkleinern, sondern scrollen.
+      // fit_screen: true erzwingt das Einpassen
+      if (this._c.fit_screen !== true && this._bigText()) return 1;
       // Handy: in voller Größe scrollen, auf eine Bildschirmhöhe verkleinert wäre die Statistik kaum lesbar
       if (wrap.classList.contains('narrow')) return 1;
       const top = Math.max(0, this.getBoundingClientRect().top);
@@ -6014,6 +6313,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       <ha-card><div class="wrap${c._hc ? ' ' + c._hc : ''}"${this._tsStyle()}>
         <header>
           <div class="title"><span class="ico"><ha-icon icon="mdi:chart-box-outline"></ha-icon></span>${esc(c.title || T('st.title'))}</div>
+          <div class="load" aria-live="polite"></div>
           <div class="tabs">
             <div class="tab" data-p="day">${T('st.today')}</div>${c._cc.length ? `<div class="tab" data-p="week">${T('st.week')}</div>` : ''}<div class="tab" data-p="month">${MON[now.getMonth()]}</div><div class="tab" data-p="year" data-f="yrTab">${now.getFullYear()}</div>${c._lt ? `<div class="tab" data-p="all">${T('st.all')}</div>` : ''}
           </div>
@@ -6026,10 +6326,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           ${m('aut', T('st.aut'), 'var(--home)')}
         </div>
         <div class="dhint" data-f="dHint" style="display:none"></div>
+        ${c._co2 ? `<div class="panel co2" style="display:none"><div class="ch"><span class="lbl" style="--c:var(--sav)"><i></i>CO\u2082 · <span data-f="co2P" style="margin-left:4px"></span></span><button type="button" class="qm" aria-expanded="false" aria-label="?">?</button></div>
+          <div class="cg"><div><small>${T('st.co2.grid')}</small><b class="c-imp" data-f="co2G">—</b></div><div><small>${T('st.co2.avoid')}</small><b class="c-sav" data-f="co2A">—</b></div>${c._co2f ? `<div><small>${T('st.co2.fossil')}</small><b data-f="co2F">—</b></div>` : ''}</div>
+          <div class="expl" style="display:none">${T('st.co2.help')}${c._co2f ? ' ' + T('st.co2.help.f') : ''} ${T('st.co2.src')} <a href="https://www.home-assistant.io/integrations/co2signal" target="_blank" rel="noopener">Electricity Maps</a>.</div>
+          <div class="hint" data-f="co2H"></div></div>` : ''}
         ${c._cc.length ? `<div class="panel cc" style="display:none">
           <div class="cc-head"><span class="lbl" style="--c:var(--imp)"><i></i>${T('st.cc.title')} · <span data-f="ccP" style="margin-left:4px"></span></span><span class="cc-sum" data-f="ccSum"></span></div>
           <div class="cc-grid">${c._cc.map((x, i) => `<div class="ccard" data-c="${i}" style="--c:${WD.rgb(x.color, '167,139,250')}">
-            <div class="cc-top"><span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:flash')}"></ha-icon></span><div class="cc-name"><b>${esc(x.name || x.energy || x.grid || T('st.cc.group'))}</b><small>${T(x.grid ? 'st.cc.meas' : 'st.cc.est')}</small></div><span class="cc-live" data-f="ccL${i}"></span></div>
+            <div class="cc-top"><span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:flash')}"></ha-icon></span><div class="cc-name"><b>${esc(x._rest ? T('st.cc.rest') : x.name || x.energy || x.grid || T('st.cc.group'))}</b><small>${T(x.grid ? 'st.cc.meas' : 'st.cc.est')}</small></div><span class="cc-live" data-f="ccL${i}"></span></div>
             <div class="cc-main"><div><div class="cc-val"><span class="num" data-t="ccC${i}">—</span><span class="unit">${cur()}</span></div><span class="cc-cap">${T('st.cc.cost')}</span></div><div class="cc-sav"><div class="cc-val s"><span class="num" data-t="ccS${i}">—</span><span class="unit">${cur()}</span></div><span class="cc-cap">${T('st.cc.saved')}</span></div></div>
             <div class="cc-bar">${['--imp', '--bat', '--pv'].map((s) => `<i style="--s:var(${s})"></i>`).join('')}</div>
             <div class="cc-leg" data-f="ccK${i}"></div>${x._parts ? `<div class="cc-parts" data-f="ccD${i}"></div>` : ''}
@@ -6069,36 +6373,58 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           ${c._lt ? '<div class="cover" data-f="cover"></div>' : ''}
         </div>
         <footer>
-          <div class="stat"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.record')} ${now.getFullYear()}</span><div class="sv"><span data-f="recD"></span><b data-f="rec">—</b></div></div>
-          <div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')}</span><div class="sv"><span>${T('st.eff')}</span><b data-f="eff">—</b></div></div>
-          <div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.cycles')}</span><div class="sv"><span>${T('st.sum')}</span><b data-f="cyc">—</b></div></div>
-          <div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')}</span><div class="sv"><span>${T('st.temp')}</span><b data-f="temp">—</b></div></div>
-          ${c.battery_soh ? `<div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')} (SOH)</span><div class="sv"><span>${T('st.soh')}</span><b data-f="soh">—</b></div></div>` : ''}
           <div class="stat"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.solar')}</span><div class="sv"><span>${T('st.sum')}</span><b data-f="pvAll">—</b></div></div>
+          <div class="stat"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.record')} ${now.getFullYear()}</span><div class="sv"><span data-f="recD"></span><b data-f="rec">—</b></div></div>
+          ${c._chg.length && c._dis.length ? `<div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')}</span><div class="sv"><span>${T('st.eff')}</span><b data-f="eff">—</b></div></div>` : ''}
+          ${c._chg.length && c.battery_capacity_kwh ? `<div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.cycles')}</span><div class="sv"><span>${T('st.sum')}</span><b data-f="cyc">—</b></div></div>` : ''}
+          ${c.battery_temp ? `<div class="stat stat-temp"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')}</span><div class="sv"><span>${T('st.temp')}</span><b data-f="temp">—</b></div></div>` : ''}
+          ${c.battery_soh ? `<div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')} (SOH)</span><div class="sv"><span>${T('st.soh')}</span><b data-f="soh">—</b></div></div>` : ''}
         </footer>
         <div class="note" data-f="note"></div>
       </div></ha-card>`;
-      this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { this._period = t.dataset.p; this._render(); }));
-      this.shadowRoot.querySelectorAll('.col').forEach((col) => col.addEventListener('click', () => { this._sel = +col.dataset.m; this._detail(); }));
+      this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { this._msel = null; this._period = t.dataset.p; this._render(); }));
+      this.shadowRoot.querySelectorAll('.col').forEach((col) => col.addEventListener('click', () => {
+        this._sel = +col.dataset.m;
+        if (c._msel && this._m) {
+          const cy = c._lt ? this._years().cur : new Date().getFullYear(), k = key(cy, this._sel);
+          // Nur Monate mit Zaehlerwerten (nicht nur pv_history); der laufende Monat ist wie der Reiter "Monat"
+          if (this._m.pvC[k] !== undefined && !this._m.hist[k]) {
+            this._msel = k === key(new Date().getFullYear(), new Date().getMonth()) ? null : { k, y: cy, i: this._sel };
+            this._period = 'month';
+            this._render();
+            return;
+          }
+        }
+        this._detail();
+      }));
       this.shadowRoot.querySelectorAll('.yb').forEach((b) => b.addEventListener('click', () => {
         const y = this._years();
         this._yr = Math.max(y.min, Math.min(y.max, y.cur + Number(b.dataset.yr)));
+        this._msel = null;
         this._period = 'year';
         this._render();
       }));
+      const qm = this._$('.co2 .qm');
+      if (qm) qm.addEventListener('click', () => {
+        const x = this._$('.co2 .expl'), open = x.style.display === 'none';
+        x.style.display = open ? '' : 'none';
+        qm.setAttribute('aria-expanded', String(open));
+        if (this._fs) this._fitH();
+      });
       const nb = this._$('[data-nav]');
       if (nb) nb.addEventListener('click', () => haNavigate(nb.dataset.nav));
       this._mode();
     }
 
     // Kosten je Verbraucher: Stundenwerte des Jahres. Abgeschlossene Monate nur einmal laden, den laufenden bei jeder Aktualisierung
-    async _loadCC() {
-      const c = this._c, h = this._hass;
-      if ((!c._cc.length && !c._hp) || !h || !h.callWS) return;
+    // onCurrent wird gerufen, sobald Heute, Woche und Monat stehen. Danach folgen die abgeschlossenen Monate (#95)
+    async _loadCC(onCurrent, gate) {
+      const c = this._c, h = this._hass, ready = () => { if (onCurrent) onCurrent(); onCurrent = null; };
+      if ((!c._cc.length && !c._hp) || !h || !h.callWS) { this._noPast = false; ready(); return; }
       const now = new Date(), y0 = new Date(now.getFullYear(), 0, 1), m0 = new Date(now.getFullYear(), now.getMonth(), 1), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const w0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - (d0.getDay() + 6) % 7), first = w0 < m0 ? w0 : m0;
       const house = [c.pv_total, c.grid_import_total, c.grid_export_total].concat(c._chg, c._dis).filter(Boolean);
-      const mine = (x) => (x.grid ? [x.grid, x.battery, x.pv] : x._parts ? x._parts.map((q) => q.entity) : [x.energy]).filter(Boolean);
+      const mine = (x) => (x._rest ? [] : x.grid ? [x.grid, x.battery, x.pv] : x._parts ? x._parts.map((q) => q.entity) : [x.energy]).filter(Boolean);
       const ids = [...new Set(house.concat(c._g2 ? [c._g2] : [], ...c._cc.map(mine)))];
       // grid_price_times (#105): der Preis kommt aus den Uhrzeiten, nicht aus einem Sensor. VP steht für diesen berechneten Preis je Stunde
       const VP = '__grid_price_times__', pt = c._pt || [];
@@ -6109,11 +6435,17 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const stamp = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
       const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
       // je Eintrag: Netz, Batterie, Solar (kWh), Kosten, gespart; bei Teilen (#42) je Teil dazu kWh, Kosten, gespart
-      const zero = () => c._cc.map((x) => new Array(5 + (x._parts ? x._parts.length * 3 : 0)).fill(0));
+      // Nach den Verbrauchern eine Zeile mehr: Netzstrom, der in die Batterie ging (#127). Er gehört zu keinem Verbraucher
+      const GC = c._cc.length, zero = () => c._cc.map((x) => new Array(5 + (x._parts ? x._parts.length * 3 : 0)).fill(0)).concat(GC ? [[0, 0, 0, 0, 0]] : []);
+      // Steht ein Ladezähler selbst als Verbraucher in der Liste, ist die Netzladung dort schon enthalten
+      const chgListed = c._cc.some((x) => mine(x).some((id) => c._chg.includes(id)));
       // Preis einer Stunde: Statistik des Preis-Sensors, sonst grid_price_history, sonst der heutige Preis
+      // fb: In abgeschlossene Zeiträume ging ersatzweise der heutige Preis ein. Nur dann gilt der gemerkte Stand allein bei gleichem Preis
+      let fb = false;
       const rate = (t, means) => {
         if (means[t] !== undefined) return means[t];
         const day = ymd(t), hit = c._ph.find((x) => day.slice(0, x.until.length) <= x.until);
+        if (!hit) fb = true;
         return hit ? hit.eur : nowEur;
       };
       const seen = new Set();
@@ -6126,9 +6458,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           if (onHour) onHour(t, { pv, imp, exp, chg, dis, imp0 });
           const home = c._ac ? pv + imp - exp : pv + imp - exp - chg + dis, pr0 = rate(t, means), pr = imp > 0 && g2 > 0 ? (imp0 * pr0 + g2 * price2) / imp : pr0;
           const g = home > 0 ? Math.min(1, imp / home) : (imp > 0 ? 1 : 0), b = home > 0 ? Math.min(1 - g, dis / home) : 0;
+          // #127: Netzbezug über dem Hausverbrauch in Stunden mit Batterieladung. Nicht mit pv_ac, dort steckt die Ladung im Hausverbrauch
+          const gc = GC && !c._ac && !chgListed && chg > 0 ? Math.min(chg, Math.max(0, imp - Math.max(0, home))) : 0;
+          if (gc > 0) slots(t).forEach((s) => { s[GC][0] += gc; s[GC][3] += gc * pr; });
+          let used = 0;
           c._cc.forEach((x, i) => {
-            const en = x._parts ? x._parts.reduce((a2, q) => a2 + (v[q.entity] || 0), 0) : (v[x.energy] || 0);
+            const en = x._rest ? Math.max(0, home - used) : x._parts ? x._parts.reduce((a2, q) => a2 + (v[q.entity] || 0), 0) : (v[x.energy] || 0);
             const part = x.grid ? [v[x.grid] || 0, v[x.battery] || 0, v[x.pv] || 0] : [en * g, en * b, en * (1 - g - b)];
+            used += part[0] + part[1] + part[2];
             const line = [part[0], part[1], part[2], part[0] * pr, (part[1] + part[2]) * pr];
             if (x._parts) x._parts.forEach((q) => { const e1 = v[q.entity] || 0; line.push(e1, e1 * g * pr, e1 * (1 - g) * pr); });
             slots(t).forEach((s) => { for (let n = 0; n < line.length; n++) s[i][n] += line[n]; });
@@ -6144,6 +6481,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           const e = end ? +end : Date.now();
           for (let t = Math.floor(+start / 36e5) * 36e5; t <= e; t += 36e5) {
             const hit = WD.timesPrice(pt, new Date(t).getHours()), day = ymd(t), ph = c._ph.find((x) => day.slice(0, x.until.length) <= x.until);
+            if (hit === null && !ph) fb = true;
             out[t] = hit !== null ? hit : ph ? ph.eur : nowEur;
           }
           return out;
@@ -6200,60 +6538,194 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       };
       const hAdd = (b, t, x, m, fm, s5) => {
         const pr = rate(t, m), q = s5 && s5[t], pi = q && typeof q.pi === 'number' ? q.pi : pr, s = Math.max(0, x.pv - x.exp);
+        if (!(q && typeof q.pf === 'number') && fm[t] === undefined) fb = true;
         const pf = q && typeof q.pf === 'number' ? q.pf : fm[t] !== undefined ? fm[t] : feedNow;
         b.imp += x.imp0; b.cost += x.imp0 * pi; b.self += s; b.sav += s * pr; b.exp += x.exp; b.feed += x.exp * pf;
         if (m[t] !== undefined) b.n++;
         if (fm[t] !== undefined) b.fn++;
       };
       try {
-        const mk = key(now.getFullYear(), now.getMonth());
+        const mk = key(now.getFullYear(), now.getMonth()), td0 = today0();
         let hasStat = false;
-        // Langzeit-Ansicht: Jahre vor dem laufenden einmal je Jahr laden, erst ab der ersten Stunde mit Preisstatistik
-        if (c._hp && c._lt && (!this._hpOld || this._hpOld.y !== y0.getFullYear())) {
+        const store = pastStore(h), pre = CACHE + hashOf(this._raw) + ':', sig = nowEur + '|' + feedNow + '|' + price2, same = (x) => x && (!x.fb || x.sig === sig);
+        const ok = pre + 'hp:' + y0.getFullYear(), ck = pre + 'cc';
+        const needHp = c._hp && c._lt;
+        // Gemerkter Stand: sofort verwenden. Einmal am Tag wird er im Hintergrund neu gerechnet
+        if (needHp && !this._hpOld && same(keepGet(store, ok))) this._hpOld = keepGet(store, ok);
+        if (!this._ccY && same(keepGet(store, ck))) this._ccY = keepGet(store, ck);
+        const havePast = () => !!this._ccY && this._ccY.k === mk && same(this._ccY) && (!needHp || (!!this._hpOld && this._hpOld.y === y0.getFullYear() && same(this._hpOld)));
+        // Laufender Zeitraum zuerst
+        const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
+        const hd = hz(), hw = hz(), hm = {};
+        const sp = c._hp ? new Set() : null, m = await means(first, null, priceId, sp), fm = feedId ? await means(first, null, feedId, sp) : {}, s5 = sp ? await slice5(sp, m, fm) : {};
+        const rows = await stat('hour', ['change'], ids, first);
+        // baseload_avg_price: Grundlast läuft rund um die Uhr, dort gilt der einfache Mittelwert der Stundenpreise der letzten 7 Tage statt des Preises
+        // dieser Stunde. Reichen die schon geladenen Stunden nicht 7 Tage zurück, einmal nachladen. Unter 24 Stunden mit Preis: null, dann der heutige Preis
+        if (c._gla) {
+          const g0 = Math.floor((Date.now() - 7 * 864e5) / HR) * HR, gm = first.getTime() <= g0 ? m : await means(new Date(g0), null, priceId);
+          const gv = Object.keys(gm).filter((k) => +k >= g0).map((k) => gm[k]);
+          const avg = gv.length >= 24 ? gv.reduce((a, v) => a + v, 0) / gv.length : null;
+          // 'import': Summe(kWh Bezug × Preis der Stunde) / Summe(kWh Bezug), nur Stunden mit Preis. Bezug aus den schon geladenen Stunden, sonst einmal ab 7 Tagen vorher.
+          // Mit baseload_import_entity immer eine eigene Abfrage dieses Zählers. Kein Bezug mit Preis (Zähler ohne Statistik, Abfrage scheitert, 7 Tage nur Einspeisung):
+          // einfaches Mittel wie bei true
+          let wAvg = null;
+          if (c._gla === 'import' && avg !== null) {
+            const iid = c._gli || c.grid_import_total;
+            const ir = !c._gli && first.getTime() <= g0 ? rows : await stat('hour', ['change'], [iid], new Date(g0)).catch(() => ({}));
+            let e = 0, v = 0;
+            ((ir && ir[iid]) || []).forEach((r) => {
+              const t = stamp(r);
+              if (t < g0 || typeof r.change !== 'number' || gm[t] === undefined) return;
+              const q = Math.max(0, r.change); e += q; v += q * gm[t];
+            });
+            wAvg = e > 0 ? v / e : null;
+          }
+          this._glAvg = wAvg !== null ? wAvg : avg; this._glMode = wAvg !== null ? 'import' : avg !== null ? 'avg' : '';
+        } else { this._glAvg = null; this._glMode = ''; }
+        add(rows, m, (t) => [t >= m0 && month, t >= w0 && week, t >= d0 && day].filter(Boolean), (t, x) => {
+          if (t >= w0) Object.keys(wk).forEach((n) => { wk[n] += x[n]; });
+          if (c._hp) { if (t >= m0) hAdd(hMon(hm, t), t, x, m, fm, s5); if (t >= w0) hAdd(hw, t, x, m, fm, s5); if (t >= d0) hAdd(hd, t, x, m, fm, s5); }
+        });
+        const finish = () => {
+          const have = havePast();
+          this._ccW = wk;
+          this._noPast = !have;
+          this._hpV = c._hp ? { day: hd, week: hw, mon: Object.assign({}, have && this._hpOld ? this._hpOld.h : {}, have ? this._ccY.h : {}, hm) } : null;
+          if (this._hpV) this._hpV.any = hd.n > 0 || hw.n > 0 || Object.keys(this._hpV.mon).some((k) => this._hpV.mon[k].n > 0);
+          // Typische Einrichtungsfehler sichtbar machen, statt still 0 € zu zeigen: Leistungssensor statt Zähler, Sensor ohne Statistik
+          // "Keine Statistik" nur melden, wenn die Zähler des Hauses Werte haben. Kurz nach Monats- oder Wochenbeginn gibt es sonst noch gar keine Stunde
+          const anyHouse = house.some((id) => seen.has(id));
+          this._ccBad = c._cc.map((x) => {
+            for (const id of mine(x)) {
+              const st = h.states && h.states[id], u = st && st.attributes ? String(st.attributes.unit_of_measurement || '') : '';
+              if (/^[kMG]?W$/.test(u)) return { k: 'st.cc.unitW', id, u };
+              if (seen.has(id)) continue;
+              if (!st && h.states && have) return { k: 'st.cc.missing', id, u };
+              if (anyHouse && have) return { k: 'st.cc.nostat', id, u };
+            }
+            return null;
+          });
+          this._ccPriced = nowEur > 0 || c._ph.length > 0 || (have && this._ccY.hasStat) || Object.keys(m).length > 0;
+          this._ccV = { day, week, month, year: have ? month.map((x, i) => x.map((v, n) => v + this._ccY.past[i][n])) : null };
+        };
+        finish();
+        ready();
+        // Danach die abgeschlossenen Zeiträume, nur wenn nötig, und erst nach den Monatswerten
+        if (gate) await gate;
+        // Langzeit-Ansicht: Jahre vor dem laufenden einmal je Jahr laden, erst ab der ersten Stunde mit Preisstatistik. Gemerkt wie die Monate unten
+        if (needHp && (!this._hpOld || this._hpOld.y !== y0.getFullYear() || !same(this._hpOld) || this._hpOld.at !== td0)) {
+          fb = false;
           const ho = {}, sp = new Set(), m = await means(new Date(2000, 0, 1), y0, priceId, sp), t1 = Object.keys(m).reduce((a, k) => Math.min(a, +k), Infinity);
           if (isFinite(t1)) {
             const s0 = new Date(t1), a0 = new Date(s0.getFullYear(), s0.getMonth(), 1), fm = feedId ? await means(a0, y0, feedId, sp) : {}, s5 = await slice5(sp, m, fm);
             add(await stat('hour', ['change'], house.concat(c._g2 ? [c._g2] : []), a0, y0), m, () => [], (t, x) => hAdd(hMon(ho, t), t, x, m, fm, s5));
           }
-          this._hpOld = { y: y0.getFullYear(), h: ho };
+          this._hpOld = { y: y0.getFullYear(), h: ho, fb, sig, at: td0 };
+          keepSet(store, ok, this._hpOld);
         }
-        if (!this._ccY || this._ccY.k !== mk) {
+        if (!this._ccY || this._ccY.k !== mk || !same(this._ccY) || this._ccY.at !== td0) {
+          fb = false;
           const past = zero(), hp = {};
           if (m0 > y0) {
             const sp = c._hp ? new Set() : null, m = await means(y0, m0, priceId, sp), fm = feedId ? await means(y0, m0, feedId, sp) : {}, s5 = sp ? await slice5(sp, m, fm) : {};
             hasStat = Object.keys(m).length > 0;
             add(await stat('hour', ['change'], ids, y0, m0), m, () => [past], c._hp ? (t, x) => hAdd(hMon(hp, t), t, x, m, fm, s5) : null);
           }
-          this._ccY = { k: mk, past, hasStat, h: hp };
+          this._ccY = { k: mk, past, hasStat, h: hp, fb: fb || (!!c._g2 && m0 > y0), sig, at: td0 };
+          keepSet(store, ck, this._ccY);
         }
-        const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
-        const hd = hz(), hw = hz(), hm = {};
-        const sp = c._hp ? new Set() : null, m = await means(first, null, priceId, sp), fm = feedId ? await means(first, null, feedId, sp) : {}, s5 = sp ? await slice5(sp, m, fm) : {};
-        add(await stat('hour', ['change'], ids, first), m, (t) => [t >= m0 && month, t >= w0 && week, t >= d0 && day].filter(Boolean), (t, x) => {
-          if (t >= w0) Object.keys(wk).forEach((n) => { wk[n] += x[n]; });
-          if (c._hp) { if (t >= m0) hAdd(hMon(hm, t), t, x, m, fm, s5); if (t >= w0) hAdd(hw, t, x, m, fm, s5); if (t >= d0) hAdd(hd, t, x, m, fm, s5); }
-        });
-        this._ccW = wk;
-        this._hpV = c._hp ? { day: hd, week: hw, mon: Object.assign({}, this._hpOld ? this._hpOld.h : {}, this._ccY.h, hm) } : null;
-        if (this._hpV) this._hpV.any = hd.n > 0 || hw.n > 0 || Object.keys(this._hpV.mon).some((k) => this._hpV.mon[k].n > 0);
-        // Typische Einrichtungsfehler sichtbar machen, statt still 0 € zu zeigen: Leistungssensor statt Zähler, Sensor ohne Statistik
-        // "Keine Statistik" nur melden, wenn die Zähler des Hauses Werte haben. Kurz nach Monats- oder Wochenbeginn gibt es sonst noch gar keine Stunde
-        const anyHouse = house.some((id) => seen.has(id));
-        this._ccBad = c._cc.map((x) => {
-          for (const id of mine(x)) {
-            const st = h.states && h.states[id], u = st && st.attributes ? String(st.attributes.unit_of_measurement || '') : '';
-            if (/^[kMG]?W$/.test(u)) return { k: 'st.cc.unitW', id, u };
-            if (seen.has(id)) continue;
-            if (!st && h.states) return { k: 'st.cc.missing', id, u };
-            if (anyHouse) return { k: 'st.cc.nostat', id, u };
-          }
-          return null;
-        });
-        this._ccPriced = nowEur > 0 || c._ph.length > 0 || this._ccY.hasStat || Object.keys(m).length > 0;
-        this._ccV = { day, week, month, year: month.map((x, i) => x.map((v, n) => v + this._ccY.past[i][n])) };
+        finish();
       } catch (e) {
         console.warn('energy-cockpit-stats-card: cost_consumers', e);
       }
+      ready();
+    }
+
+    // CO2 (#115): Netzbezug und selbst genutzter Solarstrom je Stunde mal Stundenmittel der CO2-Intensitaet. Abgeschlossene Monate nur einmal laden
+    async _loadCO2(onCurrent, gate) {
+      const c = this._c, h = this._hass, ready = () => { if (onCurrent) onCurrent(); onCurrent = null; };
+      if (!c._co2 || !h || !h.callWS) { ready(); return; }
+      const now = new Date(), y0 = new Date(now.getFullYear(), 0, 1), m0 = new Date(now.getFullYear(), now.getMonth(), 1), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const w0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - (d0.getDay() + 6) % 7), first = w0 < m0 ? w0 : m0;
+      const ids = [c.pv_total, c.grid_import_total, c.grid_export_total, c._g2].filter(Boolean);
+      const stat = (types, list, start, end) => h.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: 'hour', statistic_ids: list, types, ...WD.statUnits(c) });
+      const stamp = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
+      const zero = () => ({ imp: 0, g: 0, a: 0, fk: 0, f: 0, n: 0 });
+      const load = async (start, end, each) => {
+        const [rows, mean] = await Promise.all([stat(['change'], ids, start, end), stat(['mean'], [c._co2, c._co2f].filter(Boolean), start, end)]);
+        const at = {}, mv = (id) => { const o = {}; ((mean && mean[id]) || []).forEach((x) => { if (typeof x.mean === 'number') o[stamp(x)] = x.mean; }); return o; };
+        const ci = mv(c._co2), cf = c._co2f ? mv(c._co2f) : {};
+        ids.forEach((id) => ((rows && rows[id]) || []).forEach((r) => { if (r.change === null || r.change === undefined) return; const t = stamp(r); (at[t] = at[t] || {})[id] = Math.max(0, r.change); }));
+        Object.keys(at).forEach((k) => {
+          const t = +k, v = at[k];
+          if (ci[t] === undefined) return; // ohne CO2-Wert zaehlt die Stunde nicht
+          const imp = (v[c.grid_import_total] || 0) + (c._g2 ? v[c._g2] || 0 : 0), self = Math.max(0, (v[c.pv_total] || 0) - (v[c.grid_export_total] || 0));
+          each(t, { imp, g: imp * ci[t] / 1000, a: self * ci[t] / 1000, f: cf[t] !== undefined ? imp * cf[t] : 0, fk: cf[t] !== undefined ? imp : 0, n: 1 });
+        });
+      };
+      const add = (o, x) => { Object.keys(x).forEach((k) => { o[k] += x[k]; }); };
+      try {
+        const pk = key(now.getFullYear(), now.getMonth()), store = pastStore(h), sk = CACHE + hashOf(this._raw) + ':co2', td0 = today0();
+        if (!this._co2Past) { const x = keepGet(store, sk); if (x && x.k === pk) this._co2Past = Object.assign({}, x, { t1: x.t1 === null ? Infinity : x.t1 }); }
+        // Laufender Zeitraum zuerst
+        const cm = {}, day = zero(), week = zero();
+        let ct = Infinity;
+        await load(first, null, (t, x) => {
+          const d = new Date(t), k = key(d.getFullYear(), d.getMonth());
+          if (d.getFullYear() === now.getFullYear()) { if (!cm[k]) cm[k] = zero(); add(cm[k], x); }
+          if (t >= d0.getTime()) add(day, x);
+          if (t >= w0.getTime()) add(week, x);
+          ct = Math.min(ct, t);
+        });
+        const finish = () => {
+          const P = this._co2Past && this._co2Past.k === pk ? this._co2Past : null, months = {};
+          if (P) Object.keys(P.months).forEach((k) => { months[k] = Object.assign({}, P.months[k]); });
+          Object.keys(cm).forEach((k) => { if (!months[k]) months[k] = zero(); add(months[k], cm[k]); });
+          this._co2NoPast = !P;
+          this._co2 = { day, week, months, t1: Math.min(ct, P ? P.t1 : Infinity), y: now.getFullYear() };
+        };
+        finish();
+        ready();
+        if (gate) await gate;
+        if (!this._co2Past || this._co2Past.k !== pk || this._co2Past.at !== td0) {
+          const months = {};
+          let t1 = Infinity;
+          if (first > y0) await load(y0, first, (t, x) => { const d = new Date(t), k = key(d.getFullYear(), d.getMonth()); if (!months[k]) months[k] = zero(); add(months[k], x); t1 = Math.min(t1, t); });
+          this._co2Past = { k: pk, months, t1, at: td0 };
+          keepSet(store, sk, this._co2Past);
+          finish();
+        }
+      } catch (e) {
+        console.warn('energy-cockpit-stats-card: co2', e);
+      }
+      ready();
+    }
+    _renderCO2() {
+      const c = this._c, el = this._$('.co2');
+      if (!el) return;
+      const V = this._co2, now = new Date();
+      el.style.display = V ? '' : 'none';
+      if (!V) return;
+      const p = this._period;
+      let set = null;
+      if (p === 'day') set = V.day;
+      else if (p === 'week') set = V.week;
+      else if (p === 'month') set = V.months[this._msel ? this._msel.k : key(now.getFullYear(), now.getMonth())] || null;
+      else if (p === 'year' && !this._co2NoPast && !(c._lt && this._years().cur !== V.y)) set = Object.keys(V.months).reduce((a, k) => { Object.keys(a).forEach((n) => { a[n] += V.months[k][n]; }); return a; }, { imp: 0, g: 0, a: 0, fk: 0, f: 0, n: 0 });
+      const kg = (v) => (v >= 1000 ? nf(v / 1000, 2) + '<small>t</small>' : nf(v, v < 100 ? 1 : 0) + '<small>kg</small>');
+      const has = set && set.n > 0, tab = this._$('.tab.on');
+      this._f('co2P', tab ? esc(tab.textContent) : '');
+      this._f('co2G', has ? kg(set.g) : '—');
+      this._f('co2A', has ? kg(set.a) : '—');
+      if (c._co2f) {
+        const f = has && set.fk > 0 ? Math.round(set.f / set.fk) : null, el2 = this._$('[data-f="co2F"]');
+        this._f('co2F', f !== null ? nf(f, 0) + '<small>%</small>' : '—');
+        // Farbe nach fossilem Anteil (#95): bis 20 % gruen, bis 50 % gelb, darueber rot
+        if (el2) el2.className = f === null ? '' : f <= 20 ? 'c-sav' : f <= 50 ? 'c-mid' : 'c-imp';
+      }
+      // Zeitraum beginnt vor dem ersten CO2-Wert: sagen, ab wann gerechnet wird
+      const start = p === 'year' ? new Date(V.y, 0, 1).getTime() : null;
+      this._f('co2H', has && start !== null && V.t1 > start + 2 * 864e5 ? T('st.co2.since', { d: new Date(V.t1).toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit' }) }) : p === 'year' && this._co2NoPast ? T('st.past.loading') : !has ? T('st.nodata2') : '');
     }
 
     // Jahresbudget (budget_kwh): Netzbezug seit 1. Januar gegen das Jahresziel, Soll bis heute, Hochrechnung
@@ -6261,7 +6733,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const c = this._c, el = this._$('.bud');
       if (!el) return;
       const M = this._m, goal = val(this._hass, c._bud, 0);
-      if (!(goal > 0) || !M || !M.imp) { el.style.display = 'none'; return; }
+      if (!(goal > 0) || !M || !M.imp || this._noYear || (c._budHist && this._noHist)) { el.style.display = 'none'; return; }
       const now = new Date(), y = now.getFullYear(), CUR = cur();
       const months = Array.from({ length: now.getMonth() + 1 }, (x, i) => M.imp[key(y, i)]);
       if (months.every((v) => v === undefined)) { el.style.display = 'none'; return; }
@@ -6306,10 +6778,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const c = this._c, el = this._$('.cc'), V = this._ccV;
       if (!el) return;
       // Nur das aktuelle Jahr: Für "Gesamt" und frühere Jahre gibt es keine Stundenwerte
-      const set = V && ['day', 'week', 'month', 'year'].includes(this._period) && !(c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear()) ? V[this._period] : null;
+      // Früherer Monat oder (Langzeit) früheres Jahr gewählt: Der Hinweis nennt das statt „Gesamt“ (#95)
+      const past = (this._period === 'month' && !!this._msel) || (c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear());
+      const set = V && ['day', 'week', 'month', 'year'].includes(this._period) && !(this._period === 'month' && this._msel) && !(c._lt && this._period === 'year' && this._years().cur !== new Date().getFullYear()) ? V[this._period] : null;
       // Ohne Stundenwerte bleibt der Bereich stehen und nennt den Grund: Verschwindet er, springen Höhe und Maßstab der ganzen Karte
-      el.style.display = V ? '' : 'none';
-      if (!V) return;
+      el.style.display = V || this._ccLoading ? '' : 'none';
+      if (!V) { if (this._ccLoading) { const t = this._$('.tab.on'); this._f('ccP', t ? esc(t.textContent) : ''); this._f('ccSum', T('st.cc.loading')); } return; }
       const CUR = cur(), dec = (v) => (Math.abs(v) < 100 ? 2 : 0), fk = (v) => (set ? this._fk(v) : '—'), tab = this._$('.tab.on'), priced = set && this._ccPriced;
       this._f('ccP', tab ? esc(tab.textContent) : '');
       let cost = 0, sav = 0;
@@ -6340,25 +6814,97 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         lv.classList.toggle('on', on);
         if (on) this._f(`ccL${i}`, `${nf(w, 0)} W${price > 0 ? ' · ' + T('st.cc.upto', { x: nf(w / 1000 * price, 2), cur: CUR }) : ''}`);
       });
-      this._f('ccSum', !set ? T('st.cc.nohist') : priced ? `<span class="cc-p">${T('st.cc.cost')} <b>${nf(cost, dec(cost))} ${CUR}</b></span><span class="cc-p">${T('st.cc.saved')} <b class="s">${nf(sav, dec(sav))} ${CUR}</b></span>` : '');
+      // Netzladung der Batterie (#127): kleines Feld in der Kopfzeile, keine eigene Kachel. Nur wenn es sie in Heute, Woche, Monat oder Jahr gibt,
+      // dann in jedem dieser Reiter, damit die Höhe beim Umschalten nicht springt. Ihre Kosten stecken in der Netzkosten-Summe
+      const GC = c._cc.length, hasGc = ['day', 'week', 'month', 'year'].some((p) => V[p] && V[p][GC] && V[p][GC][0] >= 0.05);
+      let gcP = '';
+      if (hasGc && set && set[GC]) {
+        const [kwh, , , eur] = set[GC];
+        cost += eur;
+        gcP = `<span class="cc-p cc-gc">${T('st.cc.gridchg')} ${this._fk(kwh)} kWh <b>${nf(eur, dec(eur))} ${CUR}</b></span>`;
+      }
+      this._f('ccSum', !set && this._period === 'year' && this._noPast ? T('st.past.loading') : !set ? T(past ? 'st.cc.nohist.p' : 'st.cc.nohist') : priced ? `<span class="cc-p">${T('st.cc.cost')} <b>${nf(cost, dec(cost))} ${CUR}</b></span>${gcP}<span class="cc-p">${T('st.cc.saved')} <b class="s">${nf(sav, dec(sav))} ${CUR}</b></span>` : '');
+    }
+
+    // Ladeanzeige (#95): was gerade geladen wird, wie viele Teile fertig sind und wie lange es schon dauert.
+    // Nur beim ersten Laden einer Karte. Dauert es lang, bleibt danach kurz stehen, welcher Teil am meisten Zeit brauchte
+    _loadShow() {
+      const el = this._$('.load'), L = this._ld;
+      if (!el) return;
+      const sec = (ms) => Math.max(1, Math.round(ms / 1000));
+      const open = L ? L.items.filter((x) => x.t === null) : [], run = open.filter((x) => x.s !== undefined), total = L ? performance.now() - L.t0 : 0;
+      let txt = '';
+      if (L && open.length && total > 700) txt = `${T(L.old ? 'st.load.update' : 'st.load.now')} ${L.items.length - open.length}/${L.items.length} · ${sec(total)} s · ${(run.length ? run : open).map((x) => T('st.load.' + x.k)).join(', ')}`;
+      else if (L && !open.length && L.total > 10000) {
+        const slow = L.items.reduce((a, x) => (x.t > a.t ? x : a), L.items[0]);
+        txt = T('st.load.done', { s: sec(L.total), n: T('st.load.' + slow.k), t: sec(slow.t) });
+      }
+      el.classList.toggle('on', !!txt);
+      el.classList.toggle('done', !!L && !open.length);
+      const html = txt ? '<i></i>' + esc(txt) : '';
+      if (el.innerHTML !== html) el.innerHTML = html;
+    }
+    _loadStart(keys, old) {
+      this._loadStop();
+      this._ld = { t0: performance.now(), old, total: 0, items: keys.map((k) => ({ k, t: null })) };
+      this._ldI = setInterval(() => this._loadShow(), 500);
+    }
+    _track(k, p) {
+      const L = this._ld, it = L && L.items.find((x) => x.k === k);
+      if (!it) return p;
+      it.s = performance.now() - L.t0;
+      return Promise.resolve(p).finally(() => { it.t = performance.now() - L.t0 - it.s; this._loadShow(); });
+    }
+    _loadEnd() {
+      const L = this._ld;
+      clearInterval(this._ldI);
+      if (!L) return;
+      L.total = performance.now() - L.t0;
+      this._loadShow();
+      clearTimeout(this._ldT);
+      this._ldT = setTimeout(() => this._loadStop(), 20000);
+    }
+    _loadStop() {
+      clearInterval(this._ldI);
+      clearTimeout(this._ldT);
+      this._ld = null;
+      this._loadShow();
     }
 
     async _load() {
       const h = this._hass, c = this._c;
       if (!h || !h.callWS) return;
       this._loading = true;
+      const gen = this._gen = (this._gen || 0) + 1, old = () => gen !== this._gen;
       try {
         const now = new Date();
         const ids = [c.pv_total, c.grid_import_total, c.grid_export_total, c._hist, c._g2].concat(c._chg, c._dis).filter(Boolean);
         const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), recIds = [...new Set([c.pv_today, c.pv_total].filter(Boolean))];
         const totIds = [c.pv_total, c.grid_import_total, c.grid_export_total, c._g2].concat(c._chg, c._dis).filter(Boolean);
+        // Neu aufgebaute Karte (Ansicht gewechselt): den Stand vom letzten Besuch desselben Tages sofort zeigen, danach frisch laden
+        const store = pastStore(h), snapKey = 'snap|' + this._raw, snap = store.get(snapKey);
+        if (!this._m && snap && snap.day === d0.getTime()) {
+          SNAP.forEach((k) => { if (snap.v[k] !== undefined) this[k] = snap.v[k]; });
+          this._render();
+          this._sched();
+        }
+        // Zuerst nur diesen und den letzten Monat. Alles davor kommt danach im Hintergrund oder aus dem Speicher (#95)
+        const from = new Date(now.getFullYear(), now.getMonth() - 1, 1), y1 = new Date(now.getFullYear(), 0, 1), dayFrom = from > y1 ? from : y1;
+        const stat = (period, start, list, types, end) => h.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(c) });
+        const dayIds = [...new Set([...recIds, c.grid_import_total].filter(Boolean))];
+        const hKey = CACHE + hashOf(this._raw) + ':hist';
+        const kept = this._histData || keepGet(store, hKey);
+        let hist = kept && kept.b === from.getTime() ? kept : null;
+        const needHist = !hist || hist.at !== d0.getTime();
+        if (!this._loaded) this._loadStart(['month'].concat(c.home_power ? ['base'] : [], ['today'], c._cc.length ? ['cc'] : c._hp ? ['prices'] : [], c._co2 ? ['co2'] : [], !hist ? ['hy', 'hv'].concat(c._cc.length || c._hp || c._co2 ? ['hc'] : []) : []), !!this._m);
         const [mon, day, hr, tdy] = await Promise.all([
-          h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(c._lt ? 2000 : now.getFullYear() - 1, 0, 1).toISOString(), period: 'month', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) }),
-          h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now.getFullYear(), 0, 1).toISOString(), period: 'day', statistic_ids: [...new Set([...recIds, c.grid_import_total].filter(Boolean))], types: ['change'], ...WD.statUnits(c) }),
-          c.home_power ? h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(Date.now() - 8 * 864e5).toISOString(), period: 'hour', statistic_ids: [c.home_power], types: ['mean'], ...WD.statUnits(c) }) : Promise.resolve({}),
+          this._track('month', stat('month', from, ids, ['change'])),
+          stat('day', dayFrom, dayIds, ['change']),
+          c.home_power ? this._track('base', stat('hour', new Date(Date.now() - 8 * 864e5), [c.home_power], ['mean'])) : Promise.resolve({}),
           // ab 23 Uhr gestern: die letzte Stunde vor Mitternacht liefert den Zählerstand zum Tagesbeginn
-          h.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(d0.getTime() - 36e5).toISOString(), period: 'hour', statistic_ids: totIds, types: ['change', 'state'], ...WD.statUnits(c) }).catch(() => ({})),
+          this._track('today', stat('hour', new Date(d0.getTime() - 36e5), totIds, ['change', 'state']).catch(() => ({}))),
         ]);
+        if (old()) return;
         // "Heute" aus den Gesamtzählern: Summe der Stunden seit Mitternacht und Zählerstand am Ende der letzten Stunde (dazu kommt beim Anzeigen der Live-Wert)
         this._td = {}; this._tdDay = d0.getTime();
         totIds.forEach((id) => {
@@ -6372,46 +6918,65 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           });
           this._td[id] = { sum, last, day: d0.getTime() };
         });
-        const byMonth = (id) => {
+        // Monatswerte, Beginn der Messdaten und Rekordtag aus dem gemerkten Teil (vor dem letzten Monat) und den frischen Zeilen
+        const msOf = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
+        const join = (kp, fresh, list, start) => {
           const out = {};
-          (mon[id] || []).forEach((r) => { const d = new Date(typeof r.start === 'number' ? r.start : Date.parse(r.start)); if (r.change !== null && r.change !== undefined) out[key(d.getFullYear(), d.getMonth())] = Math.max(0, r.change); });
-          // long_term: Für die älteste Zeile gibt es keinen Vorwert, Home Assistant rechnet sie gegen 0. Startet ein (importierter) Zähler
-          // nicht bei 0, stünde dort sein ganzer Zählerstand. Den Monat auslassen, wenn er weit über allen abgeschlossenen Monaten liegt
-          if (c._lt) {
-            const nowK = key(now.getFullYear(), now.getMonth()), ks = Object.keys(out).sort(), rest = ks.slice(1).filter((k) => k !== nowK);
-            if (rest.length && out[ks[0]] > 5 * Math.max(...rest.map((k) => out[k]))) delete out[ks[0]];
-          }
+          list.forEach((id) => {
+            const a = ((kp && kp[id]) || []).filter((x) => x[0] < start).map((x) => ({ start: x[0], change: x[1] }));
+            out[id] = a.concat((fresh && fresh[id]) || []);
+          });
           return out;
         };
-        const sumM = (list) => list.reduce((acc, id) => { const m = byMonth(id); Object.keys(m).forEach((k) => { acc[k] = (acc[k] || 0) + m[k]; }); return acc; }, {});
-        this._m = { pv: byMonth(c.pv_total), imp: byMonth(c.grid_import_total), exp: byMonth(c.grid_export_total), chg: sumM(c._chg), dis: sumM(c._dis), g2: c._g2 ? byMonth(c._g2) : {} };
-        // Beginn der Messdaten des Netzbezugs im laufenden Jahr (Jahresbudget: erst später eingerichtete Zähler)
-        const ir = (day && day[c.grid_import_total]) || [];
-        this._impStart = ir.length ? (typeof ir[0].start === 'number' ? ir[0].start : Date.parse(ir[0].start)) : null;
-        // Diagramm-Reihe: pv_history füllt nur die Balken und "PV gesamt". Jeder Monat hat genau eine Quelle, Geldwerte und Autarkie bleiben bei pv_total
-        this._m.pvC = this._m.pv; this._m.hist = {};
-        if (c._hist) {
-          const hist = byMonth(c._hist), cs = Object.assign({}, this._m.pv);
-          Object.keys(hist).forEach((k) => { if (c._histUntil ? k <= c._histUntil : this._m.pv[k] === undefined) { cs[k] = hist[k]; this._m.hist[k] = true; } });
-          this._m.pvC = cs;
-          if (Object.keys(this._m.hist).length) this._m.pvAll = Object.keys(cs).reduce((a, k) => a + cs[k], 0);
-        }
-        // Rekordtag
-        let rec = null;
-        // bevorzugt Tagesertrag (setzt täglich zurück); beim Gesamtzähler nur Tage direkt nach einem Vortag werten,
-        // sonst sammelt sich nach Datenlücken mehrtägiger Ertrag auf einem Tag
-        // Beide Quellen werten, der höhere Wert gewinnt: Ein neuer Tagessensor hat oft erst wenige Tage Verlauf, der Gesamtzähler reicht weiter zurück (#26)
-        recIds.forEach((id) => {
-          let prevT = null;
-          const daily = id === c.pv_today;
-          (day[id] || []).forEach((r) => {
-            const t = typeof r.start === 'number' ? r.start : Date.parse(r.start);
-            const ok = daily || (prevT !== null && Math.abs(t - prevT - 864e5) < 3 * 36e5);
-            prevT = t;
-            if (ok && r.change > 0 && r.change < 500 && (!rec || r.change > rec.v)) rec = { v: r.change, t };
+        // yearOnly: erst das laufende Jahr ist da, die Vorjahre folgen
+        const apply = (hd, yearOnly) => {
+          const mAll = join(hd && hd.mon, mon, ids, from.getTime()), dAll = join(hd && hd.day, day, dayIds, dayFrom.getTime());
+          this._noYear = !hd;
+          this._noHist = !hd || !!yearOnly;
+          const byMonth = (id) => {
+            const out = {};
+            (mAll[id] || []).forEach((r) => { const d = new Date(typeof r.start === 'number' ? r.start : Date.parse(r.start)); if (r.change !== null && r.change !== undefined) out[key(d.getFullYear(), d.getMonth())] = Math.max(0, r.change); });
+            // long_term: Für die älteste Zeile gibt es keinen Vorwert, Home Assistant rechnet sie gegen 0. Startet ein (importierter) Zähler
+            // nicht bei 0, stünde dort sein ganzer Zählerstand. Den Monat auslassen, wenn er weit über allen abgeschlossenen Monaten liegt
+            if (c._lt) {
+              const nowK = key(now.getFullYear(), now.getMonth()), ks = Object.keys(out).sort(), rest = ks.slice(1).filter((k) => k !== nowK);
+              if (rest.length && out[ks[0]] > 5 * Math.max(...rest.map((k) => out[k]))) delete out[ks[0]];
+            }
+            return out;
+          };
+          const sumM = (list) => list.reduce((acc, id) => { const m = byMonth(id); Object.keys(m).forEach((k) => { acc[k] = (acc[k] || 0) + m[k]; }); return acc; }, {});
+          this._m = { pv: byMonth(c.pv_total), imp: byMonth(c.grid_import_total), exp: byMonth(c.grid_export_total), chg: sumM(c._chg), dis: sumM(c._dis), g2: c._g2 ? byMonth(c._g2) : {} };
+          // Beginn der Messdaten des Netzbezugs im laufenden Jahr (Jahresbudget: erst später eingerichtete Zähler)
+          const ir = (dAll[c.grid_import_total]) || [];
+          this._impStart = ir.length ? (typeof ir[0].start === 'number' ? ir[0].start : Date.parse(ir[0].start)) : null;
+          // Diagramm-Reihe: pv_history füllt nur die Balken und "PV gesamt". Jeder Monat hat genau eine Quelle, Geldwerte und Autarkie bleiben bei pv_total
+          this._m.pvC = this._m.pv; this._m.hist = {};
+          if (c._hist) {
+            const hist = byMonth(c._hist), cs = Object.assign({}, this._m.pv);
+            Object.keys(hist).forEach((k) => { if (c._histUntil ? k <= c._histUntil : this._m.pv[k] === undefined) { cs[k] = hist[k]; this._m.hist[k] = true; } });
+            this._m.pvC = cs;
+            if (Object.keys(this._m.hist).length) this._m.pvAll = Object.keys(cs).reduce((a, k) => a + cs[k], 0);
+          }
+          // Rekordtag
+          let rec = null;
+          // bevorzugt Tagesertrag (setzt täglich zurück); beim Gesamtzähler nur Tage direkt nach einem Vortag werten,
+          // sonst sammelt sich nach Datenlücken mehrtägiger Ertrag auf einem Tag
+          // Beide Quellen werten, der höhere Wert gewinnt: Ein neuer Tagessensor hat oft erst wenige Tage Verlauf, der Gesamtzähler reicht weiter zurück (#26)
+          recIds.forEach((id) => {
+            let prevT = null;
+            const daily = id === c.pv_today;
+            (dAll[id] || []).forEach((r) => {
+              const t = typeof r.start === 'number' ? r.start : Date.parse(r.start);
+              const ok = daily || (prevT !== null && Math.abs(t - prevT - 864e5) < 3 * 36e5);
+              prevT = t;
+              if (ok && r.change > 0 && r.change < 500 && (!rec || r.change > rec.v)) rec = { v: r.change, t };
+            });
           });
-        });
-        this._rec = rec;
+          this._rec = rec;
+          // Ohne die Vergangenheit wären Rekordtag und Messbeginn falsch
+          if (!hd) { this._rec = null; this._impStart = null; }
+        };
+        apply(hist);
         // Grundlast: niedrigster Stundenmittelwert zwischen 0 und 5 Uhr je Nacht
         const nights = {};
         (hr[c.home_power] || []).forEach((r) => {
@@ -6421,14 +6986,80 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           if (!nights[k] || r.mean < nights[k].v) nights[k] = { v: r.mean, t };
         });
         this._nights = Object.values(nights).sort((a, b) => a.t - b.t).slice(-7);
-        await this._loadCC();
+        // Kacheln und Diagramm schon jetzt zeigen. Mit Stundenpreisen erst nach den Stundenwerten, sonst würden die Geldwerte
+        // kurz mit dem heutigen Preis erscheinen und dann springen
+        const early = !c._hp;
+        if (early) {
+          if (c._cc.length && !this._ccV) { this._ccLoading = true; this._noPast = true; }
+          this._render();
+          this._sched();
+        }
+        // Stundenwerte: erst Heute, Woche, Monat. Die abgeschlossenen Monate laufen danach weiter
+        let ccNow, co2Now;
+        const ccCur = new Promise((r) => { ccNow = r; }), co2Cur = new Promise((r) => { co2Now = r; });
+        let openGate;
+        const gate = new Promise((r) => { openGate = r; });
+        const ccAll = this._loadCC(ccNow, gate), co2All = this._loadCO2(co2Now, gate);
+        await Promise.all([this._track(c._cc.length ? 'cc' : 'prices', ccCur), this._track('co2', co2Cur)]);
+        if (old()) return;
+        this._ccLoading = false;
+        this._render();
+        this._sched();
+        // Vergangenheit in Etappen: erst die Monate und Tage dieses Jahres, dann die Vorjahre, zuletzt die Stundenwerte des Jahres.
+        // Mehrere Karten oder schnelle Ansichtswechsel teilen sich dieselbe Abfrage
+        const pack = (r, list, keep) => { const o = {}; list.forEach((id) => { o[id] = ((r && r[id]) || []).map((x) => [msOf(x), x.change]).filter(keep || (() => true)); }); return o; };
+        const share = (rk, make) => {
+          let p = store.get(rk);
+          if (!p) { p = make().finally(() => store.delete(rk)); store.set(rk, p); }
+          return p;
+        };
+        const histFrom = new Date(c._lt ? 2000 : now.getFullYear() - 1, 0, 1), jan = y1.getTime();
+        const getYear = () => share('reqy|' + hKey, () => Promise.all([stat('month', y1, ids, ['change']), stat('day', y1, dayIds, ['change'])])
+          .then(([m, dd]) => ({ mon: pack(m, ids, (x) => x[0] >= jan), day: pack(dd, dayIds) })));
+        // Home Assistant rundet das Ende auf ganze Monate auf: nur Zeilen vor dem 1. Januar behalten
+        const getBefore = () => share('reqv|' + hKey, () => stat('month', histFrom, ids, ['change'], y1).then((m) => pack(m, ids, (x) => x[0] < jan)));
+        const fetchHist = async () => {
+          if (!needHist) return hist;
+          const yr = await (hist ? getYear() : this._track('hy', getYear()));
+          // Ohne gemerkten Stand: dieses Jahr schon zeigen, während die Vorjahre laden
+          if (!hist && !old()) { apply(yr, true); this._render(); this._sched(); }
+          const before = await (hist ? getBefore() : this._track('hv', getBefore()));
+          const mon0 = {};
+          ids.forEach((id) => { mon0[id] = before[id].concat(yr.mon[id]); });
+          const v = { at: d0.getTime(), b: from.getTime(), mon: mon0, day: yr.day };
+          if (ids.some((id) => mon0[id].length)) keepSet(store, hKey, v);
+          return v;
+        };
+        // Ist alles schon zu sehen (gemerkter Stand), läuft das tägliche Erneuern still: die Ladeanzeige endet hier
+        const waiting = !hist || (c._cc.length > 0 && this._noPast) || (!!c._co2 && this._co2NoPast) || (c._hp && this._noPast);
+        if (!waiting) this._loadEnd();
+        const histAll = fetchHist().then((v) => {
+          if (old()) return;
+          this._histData = v;
+          if (needHist) { apply(v); this._render(); this._sched(); }
+        });
+        // Erst jetzt die Stundenwerte vergangener Monate, auch wenn die Monatswerte gescheitert sind
+        histAll.then(openGate, openGate);
+        await histAll;
+        const rest = Promise.all([ccAll, co2All]);
+        if (!hist) await this._track('hc', rest); else await rest;
+        if (old()) return;
+        if (!needHist) this._histData = hist;
+        if (waiting) this._loadEnd();
         this._loaded = Date.now();
+        const v = {};
+        SNAP.forEach((k) => { v[k] = this[k]; });
+        store.set(snapKey, { day: d0.getTime(), v });
         this._render();
         // Neue Daten (Balken, Grundlast): einmal neu einpassen
         this._sched();
       } catch (e) {
         console.warn('energy-cockpit-stats-card: load failed', e);
-        this._loaded = Date.now() - 28 * 60 * 1000;
+        if (old()) return;
+        this._loadStop();
+        this._ccLoading = false;
+        // Aktuelle Werte stehen schon, nur die Vergangenheit fehlt: erst in 5 Minuten wieder, sonst in 2
+        this._loaded = Date.now() - (this._noHist && this._m ? 25 : 28) * 60 * 1000;
       }
       this._loading = false;
     }
@@ -6477,7 +7108,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     // Nur Monate mit PV, Bezug und Einspeisung ergeben stimmige Summen; der Speicher kann später dazugekommen sein
     _complete() {
       const M = this._m;
-      return Object.keys(M.pv).filter((k) => M.imp[k] !== undefined && M.exp[k] !== undefined).sort();
+      // #133: ohne grid_export_total (optional, zählt als 0 kWh) gibt es keine Einspeise-Monate, die man prüfen könnte
+      const needExp = !!this._c.grid_export_total;
+      return Object.keys(M.pv).filter((k) => M.imp[k] !== undefined && (!needExp || M.exp[k] !== undefined)).sort();
     }
     // Monate von first bis einschließlich zum aktuellen Monat, die in set fehlen
     _missing(first, set) {
@@ -6594,7 +7227,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const M = this._m, out = { cost: 0, sav: 0, feed: 0, fs: false, self: 0 };
       let any = false;
       p.ks.forEach((k) => {
-        const mp = this._monthPrice(k, price), pr = mp === null ? price : mp, imp = M.imp[k] || 0, exp = M.exp[k] || 0, self = Math.max(0, (M.pv[k] || 0) - exp);
+        // Im laufenden Monat zählt die laufende Stunde mit, wie in den Kacheln (#109). Die Menge, die in den Stundenwerten fehlt, bewertet unten der heutige Preis
+        const gp = this._gapMonth(k), mp = this._monthPrice(k, price), pr = mp === null ? price : mp, imp = (M.imp[k] || 0) + gp.imp, exp = (M.exp[k] || 0) + gp.exp, self = Math.max(0, (M.pv[k] || 0) + gp.pv - exp);
         const r = one(V.mon[k], imp, self, exp, pr) || { cost: imp * pr, sav: self * pr, feed: exp * feed, self };
         if (V.mon[k] && V.mon[k].n) any = true;
         if (V.mon[k] && V.mon[k].fn) out.fs = true;
@@ -6602,22 +7236,49 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       });
       return any ? out : null;
     }
+    // Fehlt für den gewählten Zeitraum noch etwas? Jahr: die Monate dieses Jahres, Gesamt: auch die Vorjahre. Mit Stundenpreisen zusätzlich die Stunden abgeschlossener Monate
+    _past() {
+      const p = this._period, hp = this._c._hp && this._noPast;
+      if (p === 'year') return !!(this._noYear || hp || (this._c._lt && this._noHist && this._years().cur !== new Date().getFullYear()));
+      return p === 'all' && !!(this._noHist || hp);
+    }
     // Werte für einen Zeitraum: pv, imp, exp, chg, dis (kWh)
+    // Zuwachs der Gesamtzähler seit der letzten vollen Stunde (Live-Wert minus Zählerstand am Ende der letzten Statistikstunde).
+    // Die Monatsstatistik von Home Assistant endet dort, "Heute" zählt die laufende Stunde schon mit (#109). 0 ohne Statistik von heute
+    _gap(list) {
+      const h = this._hass, raw = WD.rawUnits(this._c), n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+      return (list || []).filter(Boolean).reduce((a, id) => {
+        const x = this._td && this._td[id], v = x && x.day === d0 ? WD.kwh(h, id, raw) : null;
+        return a + (v !== null && x.last !== null ? (v >= x.last ? v - x.last : v) : 0);
+      }, 0);
+    }
+    // Dasselbe je Monat (Schlüssel JJJJ-MM): nur der laufende Monat bekommt den Zuwachs, jeder andere 0. Für die Geldwerte mit Preisverlauf oder Stundenpreisen
+    _gapMonth(k) {
+      const c = this._c, n = new Date();
+      return k === key(n.getFullYear(), n.getMonth()) ? { pv: this._gap([c.pv_total]), imp: this._gap([c.grid_import_total]), exp: this._gap([c.grid_export_total]) } : { pv: 0, imp: 0, exp: 0 };
+    }
     _periodVals() {
       const c = this._c, h = this._hass, M = this._m, now = new Date();
+      // Jahr und Gesamt nicht aus zwei Monaten rechnen, solange der Rest lädt
+      if (this._past()) return null;
       if (this._period === 'day') return this._dayVals();
       if (this._period === 'week') return this._ccW ? { ...this._ccW, label: T('st.week') } : null;
       if (!M) return null;
+      // Laufender Monat, laufendes Jahr und Gesamt: die laufende Stunde dazu. Ein gewählter früherer Monat oder ein früheres Jahr bleibt unberührt
+      const gap = (list) => this._gap(list);
       if (c._lt && this._period !== 'month') {
         const yr = this._years().cur;
         const lks = this._complete().filter((k) => this._period === 'all' || k.startsWith(yr + '-'));
         if (!lks.length) return null;
         const lsum = (o) => lks.reduce((a, k) => a + (o[k] || 0), 0);
-        return { ks: lks, pv: lsum(M.pv), imp: lsum(M.imp), exp: lsum(M.exp), chg: lsum(M.chg), dis: lsum(M.dis), g2: lsum(M.g2 || {}), label: this._period === 'all' ? T('st.all') : String(yr) };
+        const g = this._period === 'all' || yr === now.getFullYear() ? gap : () => 0;
+        return { ks: lks, pv: lsum(M.pv) + g([c.pv_total]), imp: lsum(M.imp) + g([c.grid_import_total]), exp: lsum(M.exp) + g([c.grid_export_total]), chg: lsum(M.chg) + g(c._chg), dis: lsum(M.dis) + g(c._dis), g2: lsum(M.g2 || {}) + g([c._g2]), label: this._period === 'all' ? T('st.all') : String(yr) };
       }
-      const ks = this._period === 'month' ? [key(now.getFullYear(), now.getMonth())] : Array.from({ length: now.getMonth() + 1 }, (x, i) => key(now.getFullYear(), i));
+      const msel = this._period === 'month' ? this._msel : null;
+      const ks = this._period === 'month' ? [msel ? msel.k : key(now.getFullYear(), now.getMonth())] : Array.from({ length: now.getMonth() + 1 }, (x, i) => key(now.getFullYear(), i));
       const sum = (o) => ks.reduce((a, k) => a + (o[k] || 0), 0);
-      return { ks, pv: sum(M.pv), imp: sum(M.imp), exp: sum(M.exp), chg: sum(M.chg), dis: sum(M.dis), g2: sum(M.g2 || {}), label: this._period === 'month' ? MONL[now.getMonth()] : String(now.getFullYear()) };
+      const g = msel ? () => 0 : gap;
+      return { ks, pv: sum(M.pv) + g([c.pv_total]), imp: sum(M.imp) + g([c.grid_import_total]), exp: sum(M.exp) + g([c.grid_export_total]), chg: sum(M.chg) + g(c._chg), dis: sum(M.dis) + g(c._dis), g2: sum(M.g2 || {}) + g([c._g2]), label: this._period === 'month' ? (msel ? MONL[msel.i] + (msel.y !== now.getFullYear() ? ' ' + msel.y : '') : MONL[now.getMonth()]) : String(now.getFullYear()) };
     }
 
     // Anteil der geladenen Energie, der in der Batterie verloren geht (0 bis 1): battery_efficiency, sonst aus den Gesamtzählern (Entladung durch Ladung, wie die Anzeige "Wirkungsgrad"). null: Option aus, pv_ac oder keine Daten
@@ -6639,6 +7300,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (!h) return;
       const price = WD.priceNow(h, c, 0), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0), CUR = cur();
       this.shadowRoot.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.p === this._period));
+      if (c._msel) {
+        const mt = this._$('.tab[data-p="month"]'), s = this._msel, ny = new Date().getFullYear();
+        if (mt) mt.textContent = s ? MON[s.i] + (s.y !== ny ? ' ' + String(s.y).slice(2) : '') : MON[new Date().getMonth()];
+      }
+      this._renderCO2();
       this._renderCC(price);
       this._renderBud(price);
       // Geld
@@ -6655,7 +7321,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         if (hr) { impEur = hr.cost; savEur = hr.sav; feedEur = hr.feed; } else if (p.ks && c._ph.length && price > 0) {
           const M = this._m;
           let ie = 0, se = 0, sk = 0;
-          p.ks.forEach((k) => { const pr = this._monthPrice(k, price), s1 = Math.max(0, (M.pv[k] || 0) - (M.exp[k] || 0)); ie += (M.imp[k] || 0) * pr; se += s1 * pr; sk += s1; });
+          p.ks.forEach((k) => { const pr = this._monthPrice(k, price), gp = this._gapMonth(k), s1 = Math.max(0, (M.pv[k] || 0) + gp.pv - (M.exp[k] || 0) - gp.exp); ie += ((M.imp[k] || 0) + gp.imp) * pr; se += s1 * pr; sk += s1; });
           impEur = ie; savEur = sk > 0 ? se / sk * self : savEur;
         }
         // battery_losses: Die in der Batterie verlorene Energie hat nichts gespart (Ladung des Zeitraums mal Verlustanteil), anteilig vom Geldwert abziehen
@@ -6676,6 +7342,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.self'), this._fk(self) + ' kWh'));
         this._f('costSub', kv(T('st.r.drawn'), this._fk(impT) + ' kWh') + (g2 > 0 && price2 > 0 ? kv(T('st.g2of', { n: esc(c._g2n || T('st.g2name')) }), fEur(g2 * price2) + ' ' + CUR) : '') + (baseFee > 0 ? kv(T('st.basefee'), fEur(baseFee) + ' ' + CUR) : ''));
         this._f('autSub', kv(T('st.r.selfq'), p.pv > 0 ? this._fp(1 - p.exp / p.pv) : '—') + kv(T('st.r.cons'), this._fk(cons) + ' kWh'));
+      } else if (this._past()) {
+        ['pvsav', 'feed', 'selfc', 'cost', 'aut'].forEach((k) => { this._count(k, null); this._f(k + 'Sub', T('st.past.loading')); });
       } else if (this._period === 'day' || (this._m && (c._lt || this._period === 'week'))) {
         // Zeitraum ohne Werte: keine 0 und keinen Wert aus dem vorigen Zeitraum stehen lassen (#28: "Heute" zeigte sonst den Monat)
         ['pvsav', 'feed', 'selfc', 'cost', 'aut'].forEach((k) => { this._count(k, null); this._f(k + 'Sub', T('st.nodata2')); });
@@ -6713,6 +7381,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
             else { eta = T('st.eta', { y: fEur(perYear), cur: CUR }); done = T('st.eta.d', { yr: now.getFullYear() + Math.ceil(yrs) }); }
           }
         } else if (pct >= 1) eta = T('st.paid');
+        // Die Prognose braucht die letzten 12 Monate
+        if (this._noHist && pct < 1) { eta = T('st.past.loading'); done = ''; }
         this._f('amoEta', eta);
         this._f('amoDone', done);
       }
@@ -6722,7 +7392,9 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const vals = N.map((x) => x.v).sort((a, b) => a - b);
         const med = vals[Math.floor(vals.length / 2)];
         this._count('gl', med, 0);
-        this._f('glCost', price > 0 ? T('st.glcost', { x: fEur(med / 1000 * 8760 * price), cur: CUR }) : '');
+        // baseload_avg_price: Mittel der Stundenpreise der letzten 7 Tage (aus _loadCC), bei 'import' nach Netzbezug gewichtet, sonst der heutige Preis
+        const glAvg = c._gla && typeof this._glAvg === 'number' ? this._glAvg : null, glPrice = glAvg !== null ? glAvg : price, glK = glAvg === null ? '' : this._glMode === 'import' ? '.imp' : '.avg';
+        this._f('glCost', glPrice > 0 ? T('st.glcost' + glK, { x: fEur(med / 1000 * 8760 * glPrice), cur: CUR }) : '');
         const mx = Math.max(...N.map((x) => x.v), 1);
         const bars = this._$('.nights'), lbl = this._$('.nl');
         if (bars.children.length !== N.length) {
@@ -6730,9 +7402,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           lbl.innerHTML = N.map((x) => `<span>${x.t.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2)}</span>`).join('');
         }
         requestAnimationFrame(() => N.forEach((x, i) => { bars.children[i].style.height = Math.max(6, x.v / mx * 100) + '%'; }));
-        this._f('glTip', T('st.gltip', { n: N.length }) + (price > 0 ? ' · ' + T('st.gl100', { x: fEur(0.1 * 8760 * price), cur: CUR }) : ''));
+        this._f('glTip', T('st.gltip', { n: N.length }) + (glPrice > 0 ? ' · ' + T('st.gl100' + glK, { x: fEur(0.1 * 8760 * glPrice), cur: CUR }) : ''));
       }
       // Monatsbalken
+      const chart = this._$('.chart'), bars0 = this._$('.bars');
+      if (chart) chart.classList.toggle('wait', !!this._noYear);
+      if (bars0) bars0.setAttribute('data-w', this._noYear ? T('st.past.loading') : '');
       if (this._m) {
         const now = new Date(), M = this._m, cy = c._lt ? this._years().cur : now.getFullYear(), isNow = cy === now.getFullYear();
         let mx = 1;
@@ -6749,7 +7424,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           this.shadowRoot.querySelectorAll('.mlabels span').forEach((l, i) => l.classList.toggle('now', isNow && i === now.getMonth()));
           const hl = this._$('[data-leg="hist"]');
           if (hl) hl.style.display = cs.some((k) => M.hist[k]) ? '' : 'none';
-          this._f('cover', this._cover(cy));
+          this._f('cover', this._noHist ? '' : this._cover(cy));
         }
         requestAnimationFrame(() => this.shadowRoot.querySelectorAll('.col').forEach((col) => {
           const i = +col.dataset.m, a = M.pvC[key(cy, i)], b = M.pvC[key(cy - 1, i)];
@@ -6772,7 +7447,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (tmp !== null) this._f('temp', `${nf(tmp, 1)}<small>°C</small>`);
       // battery_soh (optional, #100): Gesundheit der Batterie in Prozent, direkt aus dem Sensor
       if (c.battery_soh) { const soh = live(h, c.battery_soh); if (soh !== null) this._f('soh', `${nf(soh, soh % 1 ? 1 : 0)}<small>%</small>`); }
-      const pvAll = this._m && this._m.pvAll !== undefined ? this._m.pvAll : pvT;
+      const pvAll = this._c._hist && this._noHist ? null : this._m && this._m.pvAll !== undefined ? this._m.pvAll : pvT;
       if (pvAll !== null) this._f('pvAll', `${nf(pvAll / 1000, 1)}<small>MWh</small>`);
       // Preis unter 1 Cent: vermutlich in Euro statt Cent eingetragen (grid_price_ct erwartet Cent, z. B. 23.88)
       // Mit Stundenpreisen ist ein heutiger Preis von 0 oder darunter kein fehlender Preis, und der Hinweis auf Cent passt nicht
@@ -6787,6 +7462,8 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const cy = this._c._lt ? this._years().cur : new Date().getFullYear(), i = this._sel;
       this.shadowRoot.querySelectorAll('.col').forEach((c) => c.classList.toggle('sel', +c.dataset.m === i));
       const k = key(cy, i), kp = key(cy - 1, i);
+      const pm = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
+      if ((this._noYear && k < key(pm.getFullYear(), pm.getMonth())) || (this._noHist && k < key(new Date().getFullYear(), 0))) { el.innerHTML = `${MONL[i]} ${cy}: ${T('st.past.loading')}`; return; }
       if (M.pvC[k] === undefined) { el.innerHTML = `${MONL[i]} ${cy}: ${T(this._c._lt && k < key(new Date().getFullYear(), new Date().getMonth()) ? 'st.nodata2' : 'st.nodata')}`; return; }
       // Monat aus pv_history: nur der PV-Wert, Netz und Speicher fehlen dafür
       if (M.hist[k]) { el.innerHTML = `<b>${MONL[i]} ${cy}</b> · <i class="dd" style="--c:var(--pv)"></i>${T('st.cc.pv')} <b>${this._fk(M.pvC[k])} kWh</b> (${esc(this._c.pv_history_name || T('st.hist'))})`; return; }
@@ -6813,18 +7490,20 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 (() => {
   const LABELS = {
     title: 'Titel', pv_total: 'PV Gesamtertrag (Zähler, kWh)', pv_lifetime: 'PV-Zähler ohne Zurücksetzen für Amortisation (optional, wenn der PV-Zähler täglich auf 0 geht)', decimals: 'Nachkommastellen bei kWh (leer = automatisch)', grid_import_total: 'Netzbezug gesamt (Zähler, kWh)', grid_export_total: 'Einspeisung gesamt (Zähler, kWh, optional: leer bei Inselanlage)',
-    battery_charge_total: 'Batterie geladen gesamt (kWh)', battery_discharge_total: 'Batterie entladen gesamt (kWh)', battery_capacity_kwh: 'Batteriekapazität (kWh)', battery_temp: 'Batterietemperatur', battery_soh: 'Gesundheit der Batterie (SOH, Sensor in Prozent)',
+    battery_charge_total: 'Batterie geladen gesamt (kWh)', battery_discharge_total: 'Batterie entladen gesamt (kWh)', battery_capacity_kwh: 'Batteriekapazität (kWh)', battery_temp: 'Batterietemperatur', cost_rest: 'Kosten pro Verbraucher: auch „Nicht erfasst“', month_select: 'Monatsbalken antippen: Kacheln zeigen diesen Monat', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis', co2_intensity: 'CO₂-Intensität (g/kWh, z. B. Electricity Maps)', co2_fossil: 'Anteil fossiler Energie (%)', battery_soh: 'Gesundheit der Batterie (SOH, Sensor in Prozent)',
     pv_today: 'PV heute (kWh)', import_today: 'Netzbezug heute (kWh, nicht der Gesamtverbrauch)', export_today: 'Einspeisung heute (kWh)', charge_today: 'Batterie geladen heute (kWh)', discharge_today: 'Batterie entladen heute (kWh)',
     language: 'Sprache der Karte', pv: 'Solar', grid_import: 'Netzbezug', grid_export: 'Einspeisung', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', home: 'Haus', feed_in_card: 'Kachel Einspeiseerlös', start_period: 'Reiter beim Öffnen', hide: 'Bereiche ausblenden', grid2_total: 'Zweiter Zähler gesamt (kWh, optional, z. B. Wärmepumpe)', grid2_name: 'Name des zweiten Zählers', grid2_price: 'Preis des zweiten Zählers (Sensor oder Helfer, pro kWh)', grid2_price_ct: 'oder fester Preis des zweiten Zählers (Cent pro kWh)', budget_kwh: 'Jahresziel Netzbezug (kWh)', budget_profile: 'Soll im Jahresbudget', home_power: 'Hausverbrauch (Leistung, für Grundlast)', grid_price: 'Strompreis Bezug (Sensor, pro kWh)', feed_in: 'Einspeisevergütung (Sensor, pro kWh)', grid_price_ct: 'oder fester Strompreis (Cent pro kWh)', investment_eur: 'Anschaffungskosten der PV-Anlage (Euro, fest)', theme: 'Farbschema', accent: 'Akzentfarbe (z. B. 34,197,94 oder #22c55e)', feed_in_ct: 'oder feste Einspeisevergütung (Cent pro kWh)', investment: 'Anschaffungskosten PV-Anlage (Sensor oder input_number)', earned_before_eur: 'Bereits erwirtschaftet vor Beginn der Zähler (Euro)', earned_before: 'oder bereits erwirtschaftet aus Sensor oder Helfer (Euro)',
     text_size: 'Textgröße', nav_path: 'Weiter-Schaltfläche: Pfad', nav_label: 'Weiter-Schaltfläche: Text', fit_screen: 'Auf Bildschirmhöhe skalieren',
-    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
+    battery_losses: 'Batterieverluste bei Ersparnis und Amortisation abziehen', battery_efficiency: 'Wirkungsgrad der Batterie in % (optional, sonst aus den Zählern)', cost_consumers: 'Kosten pro Verbraucher (Liste, siehe Assistent)', grid_price_history: 'Frühere Strompreise (Liste, siehe Assistent)', grid_price_times: 'Preise nach Uhrzeit (Liste, siehe Assistent)', hourly_pricing: 'Geldwerte Stunde für Stunde mit dem Preis-Sensor (Zeittarife, dynamische Tarife)', baseload_avg_price: 'Grundlast zum 7-Tage-Durchschnittspreis (nur mit Geldwerten Stunde für Stunde)', baseload_import_entity: 'Netzbezug für die Gewichtung (optional, z. B. ohne Wallbox)',grid_base_fee: 'Grundpreis Strom (Euro pro Monat, optional)', grid_base_fee_history: 'Frühere Grundpreise (Liste, siehe Assistent)', pv_ac: 'PV-Zähler zählt ohne Batterie-Ladung (Hybrid-Wechselrichter)', long_term: 'Langzeit-Ansicht (alle Jahre, Reiter "Gesamt")', pv_history: 'Importierte PV-Historie (Statistik-ID)', pv_history_until: 'Historie gilt bis einschließlich (JJJJ-MM)', pv_history_name: 'Bezeichnung der Historie',
   };
   const ent = (name, d) => ({ name, selector: { entity: d ? { domain: d } : {} } });
   const txt = (name) => ({ name, selector: { text: {} } });
   const KEYS = ['pv_total', 'grid_import_total', 'grid_export_total', 'battery_charge_total', 'battery_discharge_total', 'battery_temp', 'battery_soh', 'pv_today', 'import_today', 'export_today',
     'charge_today', 'discharge_today', 'home_power', 'pv_lifetime', 'grid2_total', 'grid2_price'];
 
-  WD.statsForm = () => ({
+  // c (optional): aktuelle Konfiguration. Felder, die nur mit einer anderen Einstellung gelten, erscheinen erst dann (baseload_import_entity nur bei import)
+  WD.statsForm = (c) => ({
+    dynamic: true,
     schema: [
       { name: 'title', selector: { text: {} } },
       ...KEYS.map((k) => ent(k, ['sensor'])),
@@ -6834,7 +7513,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       { name: 'budget_kwh', selector: { number: { min: 0, step: 100, mode: 'box', unit_of_measurement: 'kWh' } } },
       { name: 'budget_profile', selector: { select: { mode: 'dropdown', options: [{ value: 'linear', label: 'Gleichmäßig übers Jahr (Standard)' }, { value: 'history', label: 'Nach dem Verlauf des Vorjahres' }] } } },
       ent('grid2_total', ['sensor']), { name: 'grid2_name', selector: { text: {} } }, ent('grid2_price', ['sensor', 'input_number']), { name: 'grid2_price_ct', selector: { number: { min: 0, max: 200, step: 'any', mode: 'box' } } },
-      { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'monthly', label: 'Diagramm PV-Ertrag pro Monat' }, { value: 'amortisation', label: 'Amortisation' }, { value: 'baseload', label: 'Grundlast (nachts)' }, { value: 'footer', label: 'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)' }, { value: 'money', label: 'Die vier Kacheln oben' }] } } },
+      { name: 'hide', selector: { select: { multiple: true, mode: 'list', options: [{ value: 'monthly', label: 'Diagramm PV-Ertrag pro Monat' }, { value: 'amortisation', label: 'Amortisation' }, { value: 'baseload', label: 'Grundlast (nachts)' }, { value: 'battery_temp', label: 'Batterietemperatur' }, { value: 'footer', label: 'Fußzeile (Rekordtag, Wirkungsgrad, Zyklen ...)' }, { value: 'money', label: 'Die vier Kacheln oben' }] } } },
       { name: 'start_period', selector: { select: { mode: 'dropdown', options: [{ value: 'month', label: 'Monat (Standard)' }, { value: 'day', label: 'Heute' }, { value: 'week', label: 'Woche (mit Verbrauchern)' }, { value: 'year', label: 'Jahr' }] } } },
       { name: 'feed_in_card', selector: { select: { mode: 'dropdown', options: [{ value: 'standard', label: 'Einspeiseerlös (Standard)' }, { value: 'pv_self_consumption', label: 'PV-Eigenverbrauch stattdessen' }, { value: 'hidden', label: 'Ausblenden' }] } } },
       { name: 'investment_eur', selector: { number: { min: 0, max: 1000000, step: 50, mode: 'box' } } },
@@ -6849,6 +7528,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       { name: 'grid_price_history', selector: { object: {} } },
       { name: 'grid_price_times', selector: { object: {} } },
       { name: 'hourly_pricing', default: false, selector: { boolean: {} } },
+      { name: 'baseload_avg_price', selector: { select: { mode: 'dropdown', options: [{ value: 'avg', label: 'Jede Stunde gleich (true)' }, { value: 'import', label: 'Nach Netzbezug gewichtet (import)' }] } } },
+      ...(c && c.baseload_avg_price === 'import' ? [ent('baseload_import_entity', ['sensor'])] : []),
+      { name: 'cost_rest', default: false, selector: { boolean: {} } },
+      { name: 'month_select', default: false, selector: { boolean: {} } },
+      ent('co2_intensity', ['sensor']), ent('co2_fossil', ['sensor']),
       { name: 'grid_base_fee', selector: { number: { min: 0, max: 1000, step: 'any', mode: 'box' } } },
       { name: 'grid_base_fee_history', selector: { object: {} } },
       { name: 'long_term', selector: { boolean: {} } },
@@ -6861,7 +7545,16 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       { type: 'expandable', name: 'colors', title: 'Farben (z. B. #22c55e)', schema: [txt('pv'), txt('grid_import'), txt('grid_export'), txt('battery'), txt('battery_charge'), txt('home')] },
     ],
     computeLabel: (s) => LABELS[s.name] || s.name,
-    computeHelper: (s) => (s.name === 'battery_charge' ? 'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.' : undefined),
+    // baseload_avg_price: im YAML true oder 'import', im Auswahlfeld 'avg' oder 'import' (ein Auswahlfeld kennt nur Texte, die Karte nur echtes true)
+    toData: (c) => (c.baseload_avg_price === true ? Object.assign({}, c, { baseload_avg_price: 'avg' }) : c),
+    fromData: (c) => {
+      const v = c.baseload_avg_price;
+      if (v !== 'avg' && v !== '' && v !== undefined && v !== null) return c;
+      const o = Object.assign({}, c);
+      if (v === 'avg') o.baseload_avg_price = true; else delete o.baseload_avg_price;
+      return o;
+    },
+    computeHelper: (s) => (s.name === 'fit_screen' ? 'Bei größerer Textgröße verkleinert die Karte nicht mehr von selbst (dann wird gescrollt). Hier eingeschaltet, passt sie sich trotzdem auf Bildschirmhöhe ein.' : s.name === 'baseload_import_entity' ? 'Leer: „Netzbezug gesamt“. Ein Zähler ohne Wallbox oder Wärmepumpe gibt den Preis der Grundlast genauer wieder.' : s.name === 'battery_charge' ? 'Optional. Dieselbe Farbe wie die Ladefarbe im Energiefluss. Sie gilt hier für die Batterie, wenn „Batterie“ leer bleibt. Die Karten übernehmen Farben nicht voneinander, trage sie in jeder Karte ein.' : undefined),
   });
 
   const H = (...re) => re;
@@ -6883,11 +7576,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       { path: 'battery_discharge_total', label: 'Batterie entladen gesamt', kind: 'energy', optional: true, hints: H(/entlad|discharge/i, /batter|akku/i, TOTAL) },
       { path: 'battery_capacity_kwh', label: 'Kapazität (kWh)', kind: 'number', optional: true },
       { path: 'battery_temp', label: 'Batterietemperatur', kind: 'temp', optional: true, hints: H(/batter|akku/i, /temp/i) },
+      { path: 'co2_intensity', link: { href: 'https://www.home-assistant.io/integrations/co2signal', text: 'Anleitung: Electricity Maps' }, label: 'CO₂-Intensität (g/kWh)', kind: 'co2', optional: true, hints: H(/co2|co₂|carbon|electricity.?maps/i, /intens/i), help: 'Optional, zum Beispiel aus „Electricity Maps“. Zeigt CO₂ aus dem Netzbezug und die durch Solar vermiedene Menge. Der Sensor braucht eine Langzeitstatistik.' },
+      { path: 'co2_fossil', label: 'Anteil fossiler Energie (%)', kind: 'percent', optional: true, hints: H(/fossil/i) },
       { path: 'battery_soh', label: 'Gesundheit der Batterie (SOH, in Prozent)', kind: 'percent', optional: true, hints: H(/soh|health|gesund|zustand/i), help: 'Ein Sensor mit dem Gesundheitszustand der Batterie in Prozent (State of Health). Er erscheint als eigene Kachel in der Fußzeile.' },
     ] },
     { short: 'Heute', title: 'Tageswerte (optional)', text: 'Für die Ansicht "Heute".', fields: [
       { path: 'pv_ac', label: 'PV-Zähler zählt ohne Batterie-Ladung', kind: 'bool', help: 'Für Hybrid-Wechselrichter, deren Zähler nur ihre Abgabe zählen. Zeichen dafür: "Autarkie" ist zu niedrig, oder der Verbrauch wirkt zu klein.' },
       { path: 'battery_losses', label: 'Batterieverluste bei Ersparnis und Amortisation abziehen', kind: 'bool', help: 'Optional. Von der Batterie kommen nur etwa 90 % der geladenen Energie wieder heraus, der Rest ist Verlust und hat nichts gespart. Mit dieser Option zieht die Karte den Verlust von der Solar-Ersparnis und der Amortisation ab (Ladung mal Verlustanteil). Der Wirkungsgrad kommt aus den Gesamtzählern für Ladung und Entladung (wie die Anzeige "Wirkungsgrad") oder aus dem Feld darunter. Nicht mit "PV-Zähler zählt ohne Batterie-Ladung", dort sind die Verluste schon heraus.' },
+      { path: 'month_select', label: 'Monatsbalken antippen: Kacheln zeigen diesen Monat', kind: 'bool', help: 'Optional. Ein Tipp auf einen früheren Monat im Diagramm zeigt Ersparnis, Kosten und Autarkie dieses Monats. Ein Tipp auf den Reiter führt zurück.' },
+      { path: 'cost_rest', label: 'Kosten pro Verbraucher: auch „Nicht erfasst“', kind: 'bool', help: 'Optional. Ergänzt den Teil des Hausverbrauchs, der keinem Verbraucher zugeordnet ist.' },
       { path: 'battery_efficiency', label: 'Wirkungsgrad der Batterie (optional)', kind: 'text', optional: true, help: 'Nur mit "Batterieverluste abziehen". Ein Sensor oder Helfer mit dem Wirkungsgrad in Prozent (zum Beispiel sensor.batterie_wirkungsgrad) oder direkt eine Zahl (zum Beispiel 90). Ohne Angabe rechnet die Karte mit dem Verhältnis von Entladung zu Ladung aus den Gesamtzählern.' },
       { path: 'pv_today', label: 'PV heute', kind: 'energy', optional: true, hints: H(/tag|daily|today|heute/i, /pv|solar|inverter|ertrag|yield/i) },
       { path: 'import_today', label: 'Netzbezug heute (nicht der Gesamtverbrauch)', kind: 'energy', optional: true, hints: H(/tag|daily|today|heute/i, /import|bezug|verbrauch/i) },
@@ -6978,7 +7675,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   WD.defineEditor('energy-cockpit-stats-card-editor', {
     needsSetup: (c) => !c.pv_total || !c.grid_import_total,
     steps,
-    form: () => WD.statsForm(),
+    form: (c) => WD.statsForm(c),
   });
 })();
 
@@ -7131,12 +7828,13 @@ WD.addTranslations('en', {
   'st.eff': 'Efficiency', 'st.bat': 'Battery', 'st.sum': 'Total', 'st.solar': 'Solar', 'st.recon': 'on {d}', 'st.cycles': 'Battery cycles', 'st.temp': 'Temperature', 'st.soh': 'Health', 'st.pvall': 'Total solar',
   'st.r.pv': 'Production', 'st.r.self': 'Used directly', 'st.r.fed': 'Exported', 'st.r.drawn': 'Imported', 'st.r.selfq': 'Self-consumption', 'st.r.cons': 'Consumption',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>of {i} {cur} investment</small>", 'st.eta': "Return approx. <b>{y} {cur}</b> per year", 'st.paid': '<b>System has paid for itself 🎉</b>', 'st.eta.far': 'Not enough data for a meaningful forecast', 'st.price.warn': '⚠ Electricity price is only {p} ¢/kWh: this field expects <b>cents</b> (for example 23.88), not euros.',
-  'st.glcost': "<b>{x}</b><i>{cur}</i><small>per year</small>", 'st.gltip': 'Lowest hourly average from 00:00–05:00, median of the last {n} nights', 'st.gl100': "100 W less ≈ {x} {cur} per year",
+  'st.glcost': "<b>{x}</b><i>{cur}</i><small>per year</small>", 'st.gltip': 'Lowest hourly average from 00:00–05:00, median of the last {n} nights', 'st.gl100': "100 W less ≈ {x} {cur} per year", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>per year at 7-day avg price</small>", 'st.gl100.avg': "100 W less ≈ {x} {cur} per year at 7-day avg price", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>per year at 7-day import-weighted price</small>", 'st.gl100.imp': "100 W less ≈ {x} {cur} per year at 7-day import-weighted price",
   'st.full': '× full', 'st.note': 'Grid electricity {p} ¢/kWh · export {f} ¢/kWh · {g} · payback estimated using today’s prices', 'st.note.nofee': 'energy costs only, excluding fixed charges', 'st.note.fee': 'grid electricity costs including fixed charges',
   'st.noprice': 'Configure prices (grid_price, feed_in) to see costs and savings', 'st.nodata': 'no data yet', 'st.vsprev': 'vs. previous year',
   'st.import': 'Grid import', 'st.export': 'Grid export',
+  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossil", 'st.cc.loading': "Loading …", 'st.load.now': "Loading:", 'st.load.update': "Showing last visit, refreshing:", 'st.load.month': "monthly values", 'st.load.day': "daily values", 'st.load.base': "base load", 'st.load.today': "today", 'st.load.cc': "cost per consumer", 'st.load.prices': "hourly prices", 'st.load.co2': "CO₂", 'st.load.hy': "this year", 'st.load.hv': "previous years", 'st.load.hc': "hourly values this year", 'st.past.loading': "Loading history …", 'st.load.done': "Loaded in {s} s, slowest: {n} ({t} s)", 'st.cc.gridchg': 'incl. battery grid charging', 'st.cc.rest': "Not assigned", 'st.co2.grid': "Grid import", 'st.co2.avoid': "Saved", 'st.co2.fossil': "Fossil", 'st.co2.help': "Grid import: CO₂ caused by the electricity you drew from the grid. Saved: CO₂ avoided by self-used solar power. Calculated hour by hour with the CO₂ intensity.", 'st.co2.help.f': "Fossil: share of fossil energy in your grid import (green up to 20 %, yellow up to 50 %, red above).", 'st.co2.src': "The CO₂ values come from the integration", 'st.co2.since': "CO₂ values since {d}",
   'st.week': 'Week', 'st.g2name': 'Second meter', 'st.g2of': 'including {n}', 'st.basefee': 'including fixed charge', 'st.bud.title': 'Annual grid import budget', 'st.bud.of': '{ist} of {goal} kWh grid import', 'st.bud.soll': 'Target by today', 'st.bud.abw': 'Actual − target', 'st.bud.fc': 'Projection', 'st.bud.fcabw': 'Difference from target', 'st.bud.lin': 'Target spread evenly over the year', 'st.bud.hist': 'Target follows {y} usage', 'st.bud.goal': 'Annual target', 'st.bud.since': 'Measurements only available since {d}: target and projection cover this period and are provisional',
-  'st.cc.group': 'Group', 'st.cc.title': 'Cost per consumer', 'st.cc.meas': 'measured', 'st.cc.est': 'estimated from home mix', 'st.cc.cost': 'Grid cost', 'st.cc.saved': 'Savings', 'st.cc.nohist': 'Only available for today, week, month, and the current year. No values are available for “Total”.', 'st.cc.grid': 'Grid', 'st.cc.bat': 'Battery', 'st.cc.pv': 'Solar', 'st.cc.upto': 'up to {x} {cur}/h', 'st.cc.unitW': '{id} measures power ({u}). An energy meter in kWh is required.', 'st.cc.nostat': 'No kWh statistics for {id}. A meter with state_class total_increasing is required.', 'st.cc.missing': '{id} does not exist.',
+  'st.cc.group': 'Group', 'st.cc.title': 'Cost per consumer', 'st.cc.meas': 'measured', 'st.cc.est': 'estimated from home mix', 'st.cc.cost': 'Grid cost', 'st.cc.saved': 'Savings', 'st.cc.nohist.p': 'Only available for today, week, the current month, and the current year. No values are available for earlier months or years.', 'st.cc.nohist': 'Only available for today, week, month, and the current year. No values are available for “Total”.', 'st.cc.grid': 'Grid', 'st.cc.bat': 'Battery', 'st.cc.pv': 'Solar', 'st.cc.upto': 'up to {x} {cur}/h', 'st.cc.unitW': '{id} measures power ({u}). An energy meter in kWh is required.', 'st.cc.nostat': 'No kWh statistics for {id}. A meter with state_class total_increasing is required.', 'st.cc.missing': '{id} does not exist.',
   'st.n.pv': 'Solar today', 'st.n.imp': 'Grid import today', 'st.n.exp': 'Grid export today', 'st.n.chg': 'Battery charged today', 'st.n.dis': 'Battery discharged today',
   'st.d.none': '{n}: {id} is not providing a value right now.', 'st.d.nonefb': '{n}: {id} is not providing a value right now. The card calculates it from the total meter.',
   'st.d.big': '{n}: {id} shows {v} kWh, more than the total meter since midnight. Is this a total meter rather than a daily meter?',
@@ -7287,12 +7985,13 @@ WD.addTranslations('nl', {
   'st.eff': 'Rendement', 'st.bat': 'Batterij', 'st.sum': 'Totaal', 'st.solar': 'Zonne-energie', 'st.recon': 'op {d}', 'st.cycles': 'Batterijcycli', 'st.temp': 'Temperatuur', 'st.soh': 'Gezondheid', 'st.pvall': 'Zonne-energie totaal',
   'st.r.pv': 'Opwekking', 'st.r.self': 'Direct gebruikt', 'st.r.fed': 'Teruggeleverd', 'st.r.drawn': 'Afgenomen', 'st.r.selfq': 'Zelfverbruik', 'st.r.cons': 'Verbruik',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>van {i} {cur} investering</small>", 'st.eta': "Rendement ca. <b>{y} {cur}</b> per jaar", 'st.paid': '<b>Installatie heeft zichzelf terugverdiend 🎉</b>', 'st.eta.far': 'Nog onvoldoende gegevens voor een betrouwbare prognose', 'st.price.warn': '⚠ De stroomprijs is slechts {p} ct/kWh: dit veld verwacht <b>centen</b> (bijvoorbeeld 23.88), geen euro’s.',
-  'st.glcost': "<b>{x}</b><i>{cur}</i><small>per jaar</small>", 'st.gltip': 'Laagste uurgemiddelde tussen 00:00 en 05:00, mediaan van de laatste {n} nachten', 'st.gl100': "100 W minder ≈ {x} {cur} per jaar",
+  'st.glcost': "<b>{x}</b><i>{cur}</i><small>per jaar</small>", 'st.gltip': 'Laagste uurgemiddelde tussen 00:00 en 05:00, mediaan van de laatste {n} nachten', 'st.gl100': "100 W minder ≈ {x} {cur} per jaar", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>per jaar tegen de gemiddelde prijs van 7 dagen</small>", 'st.gl100.avg': "100 W minder ≈ {x} {cur} per jaar tegen de gemiddelde prijs van 7 dagen", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>per jaar tegen de naar netafname gewogen prijs van 7 dagen</small>", 'st.gl100.imp': "100 W minder ≈ {x} {cur} per jaar tegen de naar netafname gewogen prijs van 7 dagen",
   'st.full': '× vol', 'st.note': 'Netstroom {p} ct/kWh · teruglevering {f} ct/kWh · {g} · terugverdientijd geschat met de huidige prijzen', 'st.note.nofee': 'alleen energiekosten, zonder vastrecht', 'st.note.fee': 'kosten netstroom inclusief vastrecht',
   'st.noprice': 'Configureer prijzen (grid_price, feed_in) om kosten en besparingen te zien', 'st.nodata': 'nog geen gegevens', 'st.vsprev': 't.o.v. vorig jaar',
   'st.import': 'Netafname', 'st.export': 'Teruglevering',
+  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiel", 'st.cc.loading': "Laden …", 'st.load.now': "Laden:", 'st.load.update': "Vorig bezoek, wordt vernieuwd:", 'st.load.month': "maandwaarden", 'st.load.day': "dagwaarden", 'st.load.base': "sluipverbruik", 'st.load.today': "vandaag", 'st.load.cc': "kosten per verbruiker", 'st.load.prices': "uurprijzen", 'st.load.co2': "CO₂", 'st.load.hy': "dit jaar", 'st.load.hv': "eerdere jaren", 'st.load.hc': "uurwaarden dit jaar", 'st.past.loading': "Geschiedenis laden …", 'st.load.done': "Geladen in {s} s, traagste: {n} ({t} s)", 'st.cc.gridchg': 'waarvan netladen batterij', 'st.cc.rest': "Niet toegewezen", 'st.co2.grid': "Netafname", 'st.co2.avoid': "Bespaard", 'st.co2.fossil': "Fossiel", 'st.co2.help': "Netafname: CO₂ door de stroom uit het net. Bespaard: CO₂ vermeden door zelf gebruikte zonnestroom. Per uur berekend met de CO₂-intensiteit.", 'st.co2.help.f': "Fossiel: aandeel fossiele energie in je netafname (groen tot 20 %, geel tot 50 %, daarboven rood).", 'st.co2.src': "De CO₂-waarden komen van de integratie", 'st.co2.since': "CO₂-waarden sinds {d}",
   'st.week': 'Week', 'st.g2name': 'Tweede meter', 'st.g2of': 'waarvan {n}', 'st.basefee': 'waarvan vastrecht', 'st.bud.title': 'Jaarbudget netafname', 'st.bud.of': '{ist} van {goal} kWh netafname', 'st.bud.soll': 'Doel tot vandaag', 'st.bud.abw': 'Werkelijk − doel', 'st.bud.fc': 'Prognose', 'st.bud.fcabw': 'Afwijking van doel', 'st.bud.lin': 'Doel gelijkmatig verdeeld over het jaar', 'st.bud.hist': 'Doel volgt het verbruik van {y}', 'st.bud.goal': 'Jaardoel', 'st.bud.since': 'Meetgegevens zijn pas beschikbaar vanaf {d}: doel en prognose gelden voor deze periode en zijn voorlopig',
-  'st.cc.group': 'Groep', 'st.cc.title': 'Kosten per verbruiker', 'st.cc.meas': 'gemeten', 'st.cc.est': 'geschat op basis van de huisverdeling', 'st.cc.cost': 'Netkosten', 'st.cc.saved': 'Besparing', 'st.cc.nohist': 'Alleen beschikbaar voor vandaag, week, maand en het lopende jaar. Voor “Totaal” zijn hier geen waarden.', 'st.cc.grid': 'Net', 'st.cc.bat': 'Batterij', 'st.cc.pv': 'Zonne-energie', 'st.cc.upto': 'tot {x} {cur}/uur', 'st.cc.unitW': '{id} meet vermogen ({u}). Een energiemeter in kWh is vereist.', 'st.cc.nostat': 'Geen kWh-statistieken voor {id}. Een meter met state_class total_increasing is vereist.', 'st.cc.missing': '{id} bestaat niet.',
+  'st.cc.group': 'Groep', 'st.cc.title': 'Kosten per verbruiker', 'st.cc.meas': 'gemeten', 'st.cc.est': 'geschat op basis van de huisverdeling', 'st.cc.cost': 'Netkosten', 'st.cc.saved': 'Besparing', 'st.cc.nohist.p': 'Alleen beschikbaar voor vandaag, week, de lopende maand en het lopende jaar. Voor eerdere maanden en jaren zijn hier geen waarden.', 'st.cc.nohist': 'Alleen beschikbaar voor vandaag, week, maand en het lopende jaar. Voor “Totaal” zijn hier geen waarden.', 'st.cc.grid': 'Net', 'st.cc.bat': 'Batterij', 'st.cc.pv': 'Zonne-energie', 'st.cc.upto': 'tot {x} {cur}/uur', 'st.cc.unitW': '{id} meet vermogen ({u}). Een energiemeter in kWh is vereist.', 'st.cc.nostat': 'Geen kWh-statistieken voor {id}. Een meter met state_class total_increasing is vereist.', 'st.cc.missing': '{id} bestaat niet.',
   'st.n.pv': 'Zonne-energie vandaag', 'st.n.imp': 'Netafname vandaag', 'st.n.exp': 'Teruglevering vandaag', 'st.n.chg': 'Batterij geladen vandaag', 'st.n.dis': 'Batterij ontladen vandaag',
   'st.d.none': '{n}: {id} levert op dit moment geen waarde.', 'st.d.nonefb': '{n}: {id} levert op dit moment geen waarde. De kaart berekent dit op basis van de totaalmeter.',
   'st.d.big': '{n}: {id} toont {v} kWh. Dat is meer dan de totaalmeter sinds middernacht. Is dit een totaalmeter in plaats van een dagmeter?',
@@ -7455,13 +8154,14 @@ WD.addTranslations('fr', {
   'st.price.warn': "⚠ Prix électricité seulement {p} ct/kWh : ce champ attend des <b>centimes</b> (par exemple 23.88), pas des euros.",
   'st.glcost': "<b>{x}</b><i>{cur}</i><small>par an</small>",
   'st.gltip': "Valeur horaire minimale 0–5 h, médiane des {n} dernières nuits",
-  'st.gl100': "100 W de moins ≈ {x} {cur} par an",
+  'st.gl100': "100 W de moins ≈ {x} {cur} par an", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>par an au prix moyen sur 7 jours</small>", 'st.gl100.avg': "100 W de moins ≈ {x} {cur} par an au prix moyen sur 7 jours", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>par an au prix sur 7 jours pondéré par le soutirage</small>", 'st.gl100.imp': "100 W de moins ≈ {x} {cur} par an au prix sur 7 jours pondéré par le soutirage",
   'st.full': "× complet",
   'st.noprice': "Configurer les prix (grid_price, feed_in) pour voir coûts et économies",
   'st.nodata': "pas encore de données",
   'st.vsprev': "vs année précédente",
   'st.import': "Soutirage",
   'st.export': "Injection",
+  'pv.wkwp': "Par kWc", 'grid.fossil': "Fossile", 'st.cc.loading': "Chargement …", 'st.load.now': "Chargement :", 'st.load.update': "Dernière visite, actualisation :", 'st.load.month': "valeurs mensuelles", 'st.load.day': "valeurs journalières", 'st.load.base': "talon de consommation", 'st.load.today': "aujourd’hui", 'st.load.cc': "coût par consommateur", 'st.load.prices': "prix horaires", 'st.load.co2': "CO₂", 'st.load.hy': "cette année", 'st.load.hv': "années précédentes", 'st.load.hc': "valeurs horaires de l’année", 'st.past.loading': "Chargement de l’historique …", 'st.load.done': "Chargé en {s} s, le plus long : {n} ({t} s)", 'st.cc.gridchg': 'dont charge batterie réseau', 'st.cc.rest': "Non attribué", 'st.co2.grid': "Soutirage", 'st.co2.avoid': "Évité", 'st.co2.fossil': "Fossile", 'st.co2.help': "Soutirage : CO₂ dû à l’électricité tirée du réseau. Évité : CO₂ évité grâce au solaire autoconsommé. Calculé heure par heure avec l’intensité CO₂.", 'st.co2.help.f': "Fossile : part d’énergie fossile dans le soutirage (vert jusqu’à 20 %, jaune jusqu’à 50 %, rouge au-delà).", 'st.co2.src': "Les valeurs CO₂ viennent de l’intégration", 'st.co2.since': "Valeurs CO₂ depuis le {d}",
   'st.week': "Semaine",
   'st.g2name': "Deuxième compteur",
   'st.bud.title': "Budget annuel soutirage réseau",
@@ -7479,7 +8179,7 @@ WD.addTranslations('fr', {
   'st.cc.est': "selon mix maison",
   'st.cc.cost': "Coût réseau",
   'st.cc.saved': "Économie",
-  'st.cc.nohist': "Uniquement pour Aujourd'hui, Semaine, Mois et l'année en cours. Pas de valeurs pour « Total »",
+  'st.cc.nohist.p': 'Uniquement pour Aujourd\'hui, Semaine, le mois en cours et l\'année en cours. Pas de valeurs pour les mois et années précédents', 'st.cc.nohist': "Uniquement pour Aujourd'hui, Semaine, Mois et l'année en cours. Pas de valeurs pour « Total »",
   'st.cc.grid': "Réseau",
   'st.cc.bat': "Batterie",
   'st.cc.pv': "PV",
@@ -7900,13 +8600,14 @@ WD.addTranslations('fi', {
   'st.price.warn': "⚠ Sähkön hinta vain {p} c/kWh: kenttä odottaa <b>senttejä</b> (esimerkiksi 23.88), ei euroja.",
   'st.glcost': "<b>{x}</b><i>{cur}</i><small>vuodessa</small>",
   'st.gltip': "Pienin tuntikeskiarvo klo 0–5, {n} viimeisen yön mediaani",
-  'st.gl100': "100 W vähemmän ≈ {x} {cur} vuodessa",
+  'st.gl100': "100 W vähemmän ≈ {x} {cur} vuodessa", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>vuodessa 7 päivän keskihinnalla</small>", 'st.gl100.avg': "100 W vähemmän ≈ {x} {cur} vuodessa 7 päivän keskihinnalla", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>vuodessa 7 päivän verkko-ostolla painotetulla hinnalla</small>", 'st.gl100.imp': "100 W vähemmän ≈ {x} {cur} vuodessa 7 päivän verkko-ostolla painotetulla hinnalla",
   'st.full': "× täynnä",
   'st.noprice': "Määritä hinnat (grid_price, feed_in), niin kustannukset ja säästöt näkyvät",
   'st.nodata': "ei vielä tietoja",
   'st.vsprev': "vrt. edellinen vuosi",
   'st.import': "Osto",
   'st.export': "Myynti",
+  'pv.wkwp': "Per kWp", 'grid.fossil': "Fossiilinen", 'st.cc.loading': "Ladataan …", 'st.load.now': "Ladataan:", 'st.load.update': "Edellinen käynti, päivitetään:", 'st.load.month': "kuukausiarvot", 'st.load.day': "päiväarvot", 'st.load.base': "pohjakuorma", 'st.load.today': "tämä päivä", 'st.load.cc': "kustannukset kohteittain", 'st.load.prices': "tuntihinnat", 'st.load.co2': "CO₂", 'st.load.hy': "tämä vuosi", 'st.load.hv': "aiemmat vuodet", 'st.load.hc': "vuoden tuntiarvot", 'st.past.loading': "Historiaa ladataan …", 'st.load.done': "Ladattu {s} sekunnissa, hitain: {n} ({t} s)", 'st.cc.gridchg': 'josta akun verkkolataus', 'st.cc.rest': "Kohdistamaton", 'st.co2.grid': "Verkkosähkö", 'st.co2.avoid': "Säästö", 'st.co2.fossil': "Fossiilinen", 'st.co2.help': "Verkkosähkö: verkosta otetun sähkön aiheuttama CO₂. Säästö: itse käytetyllä aurinkosähköllä vältetty CO₂. Lasketaan tunneittain CO₂-intensiteetillä.", 'st.co2.help.f': "Fossiilinen: fossiilisen energian osuus verkkosähköstä (vihreä 20 % asti, keltainen 50 % asti, sen yli punainen).", 'st.co2.src': "CO₂-arvot tulevat integraatiosta", 'st.co2.since': "CO₂-arvot alkaen {d}",
   'st.week': "Viikko",
   'st.g2name': "Toinen mittari",
   'st.bud.title': "Ostosähkön vuosibudjetti",
@@ -7923,7 +8624,7 @@ WD.addTranslations('fi', {
   'st.cc.est': "arvio talon sähkölähteiden jakaumasta",
   'st.cc.cost': "Ostosähkön kustannus",
   'st.cc.saved': "Säästö",
-  'st.cc.nohist': "Saatavilla vain päivälle, viikolle, kuukaudelle ja kuluvalle vuodelle. Yhteensä-näkymässä arvoja ei ole.",
+  'st.cc.nohist.p': 'Saatavilla vain päivälle, viikolle, kuluvalle kuukaudelle ja kuluvalle vuodelle. Aiemmille kuukausille ja vuosille arvoja ei ole.', 'st.cc.nohist': "Saatavilla vain päivälle, viikolle, kuukaudelle ja kuluvalle vuodelle. Yhteensä-näkymässä arvoja ei ole.",
   'st.cc.grid': "Verkko",
   'st.cc.bat': "Akku",
   'st.cc.pv': "Aurinko",

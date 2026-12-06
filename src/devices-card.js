@@ -143,6 +143,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .mid .rooms{grid-template-columns:repeat(3,minmax(0,1fr))}
 .narrow{padding:16px}
 .narrow .rooms{grid-template-columns:1fr 1fr}
+.narrow .rooms .room:only-child{grid-column:1/-1}
 .narrow .hero{flex-direction:column;align-items:stretch}
 .narrow .kpi{margin:0 0 12px}
 .dv.tvon.t-media .ic{animation:flick 3.2s ease-in-out infinite}
@@ -422,9 +423,13 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const per = this._per;
       try {
         const s = perStart(per);
-        const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: s.toISOString(), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
+        // #143: Der erste Zeitabschnitt einer Abfrage bekommt von HA mitunter keinen (oder einen falschen) Startwert und liefert dann
+        // den ganzen Zählerstand als "Änderung". Darum etwas früher beginnen und die Zeilen vor dem Start danach verwerfen.
+        const back = new Date(s.getTime() - (per === 'year' ? 35 : 2) * 864e5);
+        const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: back.toISOString(), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
         if (per !== this._per) { this._eLoading = false; return; }
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
+        Object.keys(r || {}).forEach((id) => { if (Array.isArray(r[id])) r[id] = r[id].filter((x) => ts(x) >= s.getTime()); });
         const pos = (v) => (v > 0 ? v : 0);
         // Hausverbrauch und Netzanteil je Intervall: Haus = PV + Bezug - Einspeisung - Batterie laden + Batterie entladen
         const slot = {};
@@ -501,7 +506,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         if (d.extra && h.states[d.extra]) parts.push(esc(h.states[d.extra].state + (d.extra_unit || '')));
         const ref = d.chans.length ? h.states[d.chans[0].entity] : h.states[d.entity];
         if (d.type === 'fridge' && w !== null) parts.push(d.alt_w && w > d.alt_w ? (d.alt_label ? esc(d.alt_label) : T('dev.extra')) : run ? '❄ ' + T('dev.cooling') : T('dev.pause'));
-        else if (ref && d.type !== 'media') parts.push(on ? T('dev.since') + ' ' + dur(now - new Date(ref.last_changed).getTime()) : T('dev.off'));
+        // Ohne Schalter (nur Leistungssensor) aendert sich last_changed mit jedem Messwert: "seit 1 min" waere falsch, deshalb nur an oder aus
+        else if (ref && d.type !== 'media') parts.push(!on ? T('dev.off') : !d.chans.length && /^sensor\./.test(d.entity || '') ? T('dev.on') : T('dev.since') + ' ' + dur(now - new Date(ref.last_changed).getTime()));
         const sb = el.querySelector('.sb'), html = parts.join('  ·  ');
         if (sb.innerHTML !== html) sb.innerHTML = html;
         const pb = el.querySelector('.pbar i');

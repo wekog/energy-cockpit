@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.49.22-wekog.1 - MIT License */
+/*! energy-cockpit v0.49.22-wekog.2 - MIT License */
 /* ---- german-time.js ---- */
 /* Kalenderzeit dieses Forks: immer Europe/Berlin. Kein Eingriff in window.Date. */
 const EC_TIME = (() => {
@@ -4134,6 +4134,11 @@ WD.addStrings({
   'dev.on': 'an', 'dev.off': 'aus', 'dev.tv_on': 'TV läuft', 'dev.tv_off': 'TV aus', 'dev.extra': 'Zusatzgerät', 'dev.cooling': 'kühlt', 'dev.pause': 'Pause', 'dev.since': 'seit',
   'dev.unmeasured': 'nicht erfasst', 'dev.live': 'Jetzt · davon <b>{n} %</b> gemessen', 'dev.sub': '{on} von {all} Geräten an · {w} gemessen',
   'dev.cent': 'ct/kWh', 'dev.grid': 'Netz', 'dev.selfsup': 'PV/Batterie', 'dev.standby': 'Standby', 'dev.year': 'Jahr', 'dev.tap_off': 'antippen = aus', 'dev.surplus': 'Überschuss',
+  'dev.compare_start': 'Vergleich ab {date}',
+  'dev.compare_no_house': 'Keine gemeinsamen Daten mit Hauszähler',
+  'dev.compare_gaps': 'Lücken beim Hauszähler',
+  'dev.compare_sources': '{measured}/{count} Messpunkte mit Daten',
+  'dev.compare_over': 'Teilsumme über Hausverbrauch',
   'dev.playing': 'läuft',
   'dev.st.ready': 'bereit', 'dev.st.brewing': 'brüht', 'dev.st.inactive': 'inaktiv', 'dev.st.finished': 'fertig', 'dev.st.pause': 'Pause',
   'dev.st.action': 'Aktion nötig', 'dev.st.error': 'Fehler', 'dev.st.playing': 'spielt', 'dev.st.standby': 'Standby',
@@ -4172,6 +4177,11 @@ WD.addStrings({
     if (k === 'month') d.setDate(1);
     if (k === 'year') { d.setMonth(0); d.setDate(1); }
     return d;
+  };
+  const meterDate = (value) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
+    const d = new Date(value + 'T00:00:00');
+    return Number.isFinite(+d) && d.toLocaleDateString('sv-SE') === value ? d : null;
   };
   const fK = (v) => nf(v, v < 10 ? 2 : v < 100 ? 1 : 0);
   const PAL = ['250,204,21', '56,189,248', '192,132,252', '34,211,238', '251,146,60', '129,140,248', '248,113,113', '52,211,153', '244,114,182', '217,151,84'];
@@ -4321,6 +4331,9 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         return;
       }
       this._c = Object.assign({ standby_w: 15 }, c);
+      this._energy = {}; this._cost = {}; this._gridk = {};
+      this._home = this._homeGrid = this._comparison = null;
+      this._eLoaded = 0;
       this._sig = null;
       if (this._hass) this._update();
     }
@@ -4444,7 +4457,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         </header>
         <div class="hero">
           <div class="kpi"><div class="big"><span class="tot">—</span><u>W</u></div><div class="l lt"></div>
-            <div class="psum"><div><small class="pl"></small><b class="pk">—</b></div><div><small>${T('dev.cost')}</small><b class="pe">—</b></div><div><small>${T('dev.home_total')}</small><b class="ph">—</b></div></div></div>
+            <div class="psum"><div><small class="pl"></small><b class="pk">—</b></div><div><small>${T('dev.cost')}</small><b class="pe">—</b></div><div><small>${T('dev.home_total')}</small><b class="ph">—</b></div></div><div class="l meter-period"></div></div>
           <div class="hb"><div class="per">${PERIODS.map((x) => `<span data-p="${x[0]}">${T(x[1])}</span>`).join('')}</div><div class="bar"></div><div class="leg"></div><div class="rows"></div><div class="pills"></div></div>
         </div>
         <div class="rooms">${rooms.length ? rooms.map((x, i) => {
@@ -4541,7 +4554,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       if (k === this._per) return;
       this.__per = k;
       try { localStorage.setItem('energy-cockpit-devices-period', k); } catch (e) { /* ignore */ }
-      this._energy = {}; this._cost = {}; this._gridk = {}; this._home = null; this._homeGrid = null;
+      this._energy = {}; this._cost = {}; this._gridk = {}; this._home = null; this._homeGrid = null; this._comparison = null;
       this._perUi();
       this._render(true);
       this._loadEnergy();
@@ -4556,23 +4569,38 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       c.rooms.forEach((r) => (r.devices || []).forEach((d) => { if (d.energy && ids.indexOf(d.energy) < 0) ids.push(d.energy); }));
       (c.extra_consumers || []).forEach((x) => { if (x.energy && ids.indexOf(x.energy) < 0) ids.push(x.energy); });
       const he = c.home_energy || {};
-      ['pv', 'pv2', 'import', 'export', 'charge', 'discharge'].forEach((k) => { if (he[k] && ids.indexOf(he[k]) < 0) ids.push(he[k]); });
+      const metered = new Set(c.rooms.flatMap((room) => room.devices || []).concat(c.extra_consumers || [])
+        .filter((device) => !device.shared && device.energy && device.energy !== c.house_energy_total)
+        .map((device) => device.energy));
+      const houseId = c.house_energy_total;
+      [houseId, he.pv, he.pv2, he.import, he.export, he.charge, he.discharge].forEach((id) => { if (id && !ids.includes(id)) ids.push(id); });
       if (!ids.length || !h.callWS) return;
       // Startdatum je Zähler (z. B. Steckdose, die vorher ein anderes Gerät gemessen hat)
       const since = {};
-      c.rooms.forEach((r) => (r.devices || []).forEach((d) => { if (d.energy && d.since) since[d.energy] = new Date(d.since).getTime(); }));
-      (c.extra_consumers || []).forEach((x) => { if (x.energy && x.since) since[x.energy] = new Date(x.since).getTime(); });
+      c.rooms.forEach((r) => (r.devices || []).forEach((d) => { if (d.energy && d.since) since[d.energy] = (meterDate(d.since) || new Date(d.since)).getTime(); }));
+      (c.extra_consumers || []).forEach((x) => { if (x.energy && x.since) since[x.energy] = (meterDate(x.since) || new Date(x.since)).getTime(); });
       this._eLoading = true;
-      const per = this._per;
+      const per = this._per, request = this._energyRequest = (this._energyRequest || 0) + 1;
       try {
-        const s = perStart(per);
+        const periodStart = perStart(per), limit = meterDate(c.comparison_start);
+        const s = limit && limit > periodStart ? limit : periodStart;
         // #143: Der erste Zeitabschnitt einer Abfrage bekommt von HA mitunter keinen (oder einen falschen) Startwert und liefert dann
         // den ganzen Zählerstand als "Änderung". Darum etwas früher beginnen und die Zeilen vor dem Start danach verwerfen.
         const back = new Date(s.getTime() - (per === 'year' ? 35 : 2) * 864e5);
-        const r = await h.callWS({ type: 'recorder/statistics_during_period', start_time: back.toISOString(), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
-        if (per !== this._per) { this._eLoading = false; return; }
+        const result = await h.callWS({ type: 'recorder/statistics_during_period', start_time: back.toISOString(), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
+        if (request !== this._energyRequest || per !== this._per || c !== this._c) return;
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
-        Object.keys(r || {}).forEach((id) => { if (Array.isArray(r[id])) r[id] = r[id].filter((x) => ts(x) >= s.getTime()); });
+        const r = {};
+        for (const id of ids) {
+          // Der erste gelieferte Wert kann der alte Zählerstand sein, auch bei später hinzugefügten Geräten.
+          r[id] = (result?.[id] || []).filter((row, index) => ts(row) >= +s &&
+            (!houseId || (index > 0 && Number.isFinite(row.change) && row.change >= 0)));
+        }
+        const houseRows = houseId ? r[houseId] : [];
+        const houseByTime = new Map(houseRows.map((row) => [ts(row), row.change]));
+        if (houseId) {
+          for (const id of ids) r[id] = r[id].filter((row) => houseByTime.has(ts(row)));
+        }
         const pos = (v) => (v > 0 ? v : 0);
         // Hausverbrauch und Netzanteil je Intervall: Haus = PV + Bezug - Einspeisung - Batterie laden + Batterie entladen
         const slot = {};
@@ -4581,7 +4609,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         let hImp = 0, hHome = 0;
         Object.keys(slot).forEach((t) => {
           const o = slot[t];
-          o.home = Math.max(0, o.pv + o.imp - o.exp - o.chg + o.dis);
+          o.home = houseId ? houseByTime.get(+t) : Math.max(0, o.pv + o.imp - o.exp - o.chg + o.dis);
           o.g = o.home > 0.001 ? Math.min(1, o.imp / o.home) : (o.imp > 0 ? 1 : 0);
           hImp += o.imp; hHome += o.home;
         });
@@ -4601,15 +4629,28 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
           e[id] = rows.length ? v : null; cost[id] = eur; grid[id] = gk;
         });
         this._energy = e; this._cost = cost; this._gridk = grid;
-        this._home = he.import ? hHome : null;
+        this._home = houseId ? (houseRows.length ? houseRows.reduce((sum, row) => sum + row.change, 0) : null) : he.import ? hHome : null;
         this._homeGrid = he.import ? hImp : null;
+        if (houseId) {
+          let gaps = false;
+          const lastClosed = per === 'year' ? +perStart('day') : Math.floor(Date.now() / 3600000) * 3600000;
+          for (let day = new Date(+s); +day < lastClosed;) {
+            if (!houseByTime.has(+day)) gaps = true;
+            if (per === 'year') day.setDate(day.getDate() + 1);
+            else day = new Date(+day + 3600000);
+          }
+          const measured = [...metered].filter((id) => e[id] !== null);
+          const total = (values) => measured.reduce((sum, id) => sum + (values[id] || 0), 0);
+          this._comparison = { start: s, gaps, measured: measured.length, count: metered.size, energy: total(e), cost: total(cost), grid: total(grid) };
+        }
         this._eLoaded = Date.now();
         this._render(true);
       } catch (err) {
         console.warn('energy-cockpit-devices-card: energy', err);
-        this._eLoaded = Date.now() - 4 * 60e3;
+        if (request === this._energyRequest && c === this._c) this._eLoaded = Date.now() - 4 * 60e3;
+      } finally {
+        if (request === this._energyRequest) this._eLoading = false;
       }
-      this._eLoading = false;
     }
 
     _render() {
@@ -4710,11 +4751,23 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       if (this._$('.hsub').textContent !== sub) this._$('.hsub').textContent = sub;
       const ex = (c.extra_consumers || []).filter((x) => x.energy && this._energy[x.energy]);
       ex.forEach((x) => { kwh += this._energy[x.energy]; eur += this._cost[x.energy] || 0; gk += this._gridk[x.energy] || 0; });
+      const comparison = this._comparison;
+      if (comparison) ({ energy: kwh, cost: eur, grid: gk } = comparison);
       const loaded = Object.keys(this._energy).length > 0;
+      const meterNote = this._$('.meter-period');
+      if (meterNote) {
+        const dateLabel = comparison?.start.toLocaleDateString(WD.state.loc);
+        meterNote.textContent = comparison ? [
+          T('dev.compare_start', { date: dateLabel }),
+          this._home === null ? T('dev.compare_no_house') : comparison.gaps ? T('dev.compare_gaps') : '',
+          T('dev.compare_sources', { measured: comparison.measured, count: comparison.count }),
+          this._home !== null && kwh > this._home + 0.01 ? T('dev.compare_over') : '',
+        ].filter(Boolean).join(' · ') : '';
+      }
       const gs = kwh > 0 ? gk / kwh : 0;
-      this._$('.pk').innerHTML = loaded ? `${fK(kwh)}<u>kWh</u><u class="mx"><span class="sun">☀ ${fK(kwh - gk)}</span> · <span class="grd">⚡ ${fK(gk)}</span></u>` : '…';
+      this._$('.pk').innerHTML = loaded && (!comparison || comparison.measured > 0) ? `${fK(kwh)}<u>kWh</u><u class="mx"><span class="sun">☀ ${fK(kwh - gk)}</span> · <span class="grd">⚡ ${fK(gk)}</span></u>` : loaded ? '—' : '…';
       this._$('.pe').innerHTML = loaded ? (this._hasP ? `${nf(eur, 2)}<u>${CUR}</u><u class="mx">Ø ${nf(kwh > 0 ? eur / kwh * 100 : 0, 1)} ${T('dev.cent')} · ${Math.round(gs * 100)} % ${T('dev.grid')}</u>` : '—') : '…';
-      this._$('.ph').innerHTML = this._home ? `${fK(this._home)}<u>kWh · ${Math.round(Math.min(1, kwh / this._home) * 100)} % ${T('dev.measured')}</u><u class="mx"><span class="sun">☀ ${Math.round((1 - this._homeGrid / this._home) * 100)} % ${T('dev.selfsup')}</span> · <span class="grd">⚡ ${Math.round(this._homeGrid / this._home * 100)} % ${T('dev.grid')}</span></u>` : '—';
+      this._$('.ph').innerHTML = Number.isFinite(this._home) ? `${fK(this._home)}<u>kWh${this._home > 0 && (!comparison || comparison.measured > 0) ? ' · ' + Math.round((comparison ? kwh / this._home : Math.min(1, kwh / this._home)) * 100) + ' % ' + T('dev.measured') : ''}</u><u class="mx"><span class="sun">☀ ${Math.round((1 - Math.min(1, this._homeGrid / (this._home || 1))) * 100)} % ${T('dev.selfsup')}</span> · <span class="grd">⚡ ${Math.round(Math.min(1, this._homeGrid / (this._home || 1)) * 100)} % ${T('dev.grid')}</span></u>` : '—';
       const rank = devs.filter((d) => d.energy && this._energy[d.energy]).map((d) => ({ n: /^(licht|light)$/i.test(d.name) ? T('dev.light') + ' ' + c.rooms[d.room].name : d.name, e: this._energy[d.energy], k: this._cost[d.energy] || 0, c: rgb(d.color, (TYPES[d.type] || TYPES.plug).c) }))
         .concat(ex.map((x) => ({ n: x.name, e: this._energy[x.energy], k: this._cost[x.energy] || 0, c: rgb(x.color, '167,139,250') }))).sort((a, b) => b.e - a.e).slice(0, 5);
       const rk = rank.map((x, i) => `<span class="rk" style="--c:${x.c}"><i>${i + 1}.</i>${esc(x.n)}<b>${fK(x.e)} kWh${this._hasP ? ' · ' + nf(x.k, 2) + ' ' + CUR : ''}</b></span>`).join('');
@@ -4794,6 +4847,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const { T, setLocale } = WD;
 
   WD.addStrings({
+    'ed.d.house_energy_total': 'Hausgesamtverbrauch (Energiezähler)', 'ed.d.comparison_start': 'Messvergleich ab (JJJJ-MM-TT)', 'ed.d.since': 'Gerät zählt ab (JJJJ-MM-TT, optional)', 'ed.d.shared': 'Im Gesamtverbrauch bereits enthalten',
     'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)',
     'ed.d.surplus': 'PV-Überschuss (Leistung)', 'ed.d.standby': 'Standby-Schwelle (W)', 'ed.d.fit': 'Auf Bildschirmhöhe skalieren',
     'ed.d.nav_path': 'Weiter-Schaltfläche: Pfad', 'ed.d.nav_label': 'Weiter-Schaltfläche: Text',
@@ -4973,7 +5027,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       }
       const c = this._c;
       const lbl = {
-        title: 'ed.d.title', home: 'ed.d.home', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby',
+        title: 'ed.d.title', home: 'ed.d.home', house_energy_total: 'ed.d.house_energy_total', comparison_start: 'ed.d.comparison_start', since: 'ed.d.since', shared: 'ed.d.shared', grid_price: 'ed.d.price', feed_in: 'ed.d.feed', grid_price_ct: 'ed.d.price_ct', feed_in_ct: 'ed.d.feed_ct', theme: 'ed.d.theme', language: 'ed.d.language', text_size: 'ed.d.text_size', label_size: 'ed.d.label_size', surplus: 'ed.d.surplus', standby_w: 'ed.d.standby',
         fit_screen: 'ed.d.fit', nav_path: 'ed.d.nav_path', nav_label: 'ed.d.nav_label', icon: 'ed.d.icon', color: 'ed.d.color', image: 'ed.d.image', type: 'ed.d.type',
         entity: 'ed.d.entity', power: 'ed.d.power', energy: 'ed.d.energy', max_w: 'ed.d.max_w', run_w: 'ed.d.run_w', lock: 'ed.d.lock',
       };
@@ -4981,13 +5035,13 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 
       // Allgemein
       const top = this._form([
-        txt('title'), ent('home', ['sensor']), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1),
+        txt('title'), ent('home', ['sensor']), ent('house_energy_total', ['sensor']), txt('comparison_start'), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1),
         ent('surplus', ['sensor']), numb('standby_w', 0, 200, 1), bool('fit_screen'), { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } }, { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } }, { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } }, numb('label_size', 0.5, 4, 0.1), txt('nav_path'), txt('nav_label'),
       ], {
-        title: c.title || '', home: c.home || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct,
+        title: c.title || '', home: c.home || '', house_energy_total: c.house_energy_total || '', comparison_start: c.comparison_start || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct,
         standby_w: c.standby_w === undefined ? 15 : c.standby_w, theme: c.theme || 'dunkel', language: c.language || 'auto', text_size: c.text_size === undefined ? 'normal' : String(c.text_size), label_size: c.label_size === undefined ? '' : c.label_size, fit_screen: c.fit_screen !== false, nav_path: c.nav_path || '', nav_label: c.nav_label || '',
       }, (v) => {
-        ['title', 'home', 'grid_price', 'feed_in', 'surplus', 'nav_path', 'nav_label'].forEach((k) => { if (v[k]) c[k] = v[k]; else delete c[k]; });
+        ['title', 'home', 'house_energy_total', 'comparison_start', 'grid_price', 'feed_in', 'surplus', 'nav_path', 'nav_label'].forEach((k) => { if (v[k]) c[k] = v[k]; else delete c[k]; });
         ['grid_price_ct', 'feed_in_ct'].forEach((k) => { if (typeof v[k] === 'number') c[k] = v[k]; else delete c[k]; });
         if (v.standby_w === undefined || v.standby_w === 15) delete c.standby_w; else c.standby_w = v.standby_w;
         if (v.theme && v.theme !== 'dunkel') c.theme = v.theme; else delete c.theme;
@@ -5021,15 +5075,16 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
           dbox.appendChild(this._form([
             txt('name'),
             { name: 'type', selector: { select: { mode: 'dropdown', options: TYPES.map((t) => ({ value: t, label: T('ed.d.t.' + t) })) } } },
-            ent('entity', ['switch', 'light', 'input_boolean', 'binary_sensor']), ent('power', ['sensor']), ent('energy', ['sensor']),
+            ent('entity', ['switch', 'light', 'input_boolean', 'binary_sensor']), ent('power', ['sensor']), ent('energy', ['sensor']), txt('since'), bool('shared'),
             numb('max_w', 1, 20000, 10), numb('run_w', 0, 5000, 1), bool('lock'), { name: 'icon', selector: { icon: {} } }, txt('color'),
           ], {
-            name: dev.name || '', type: dev.type || 'plug', entity: dev.entity || '', power: dev.power || '', energy: dev.energy || '',
+            name: dev.name || '', type: dev.type || 'plug', entity: dev.entity || '', power: dev.power || '', energy: dev.energy || '', since: dev.since || '', shared: !!dev.shared,
             max_w: dev.max_w, run_w: dev.run_w, lock: !!dev.lock, icon: dev.icon || '', color: dev.color || '',
           }, (v) => {
-            ['name', 'type', 'entity', 'power', 'energy', 'icon', 'color'].forEach((k) => { if (v[k]) dev[k] = v[k]; else delete dev[k]; });
+            ['name', 'type', 'entity', 'power', 'energy', 'since', 'icon', 'color'].forEach((k) => { if (v[k]) dev[k] = v[k]; else delete dev[k]; });
             ['max_w', 'run_w'].forEach((k) => { if (v[k] === undefined || v[k] === null || v[k] === '') delete dev[k]; else dev[k] = v[k]; });
             if (v.lock) dev.lock = true; else delete dev.lock;
+            if (v.shared) dev.shared = true; else delete dev.shared;
             if (dev.type === 'plug') delete dev.type;
             this._emit();
           }, label));
@@ -6100,7 +6155,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.49.22-wekog.1:';
+  const CACHE = 'ecs:0.49.22-wekog.2:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);

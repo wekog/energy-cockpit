@@ -51,6 +51,38 @@ load('src/room-card.js');
 load('src/stats-card.js');
 const { WD } = context;
 
+test('meter comparison uses matching house intervals and accepts meters added later', async () => {
+  const Card = elements.get('energy-cockpit-devices-card');
+  const c = new Card();
+  const year = new WD.Date().getFullYear();
+  const day = (d) => +new WD.Date(year, 0, d);
+  const row = (d, change) => ({ start: day(d), change });
+  c._render = () => {};
+  c.__per = 'year';
+  c._c = {
+    comparison_start: year + '-01-03', house_energy_total: 'house',
+    home_energy: { import: 'grid' },
+    rooms: [{ devices: [{ energy: 'old' }, { energy: 'new', since: year + '-01-05' }, { energy: 'old' }, { energy: 'nested', shared: true }] }],
+  };
+  c._hass = { states: {}, callWS: async (query) => {
+    assert.ok(Date.parse(query.start_time) < day(3));
+    assert.ok(query.statistic_ids.includes('house'));
+    return {
+      house: [row(2, 900), row(3, 10), row(5, 20)],
+      grid: [row(2, 800), row(3, 8), row(4, 999), row(5, 18)],
+      old: [row(2, 700), row(3, 2), row(4, 555), row(5, 3)],
+      new: [row(4, 300), row(5, 4)],
+      nested: [row(2, 200), row(3, 1), row(5, 1)],
+    };
+  } };
+  await c._loadEnergy();
+  assert.equal(c._home, 30);
+  assert.equal(c._homeGrid, 26);
+  assert.equal(c._comparison.energy, 9);
+  assert.equal(c._comparison.count, 2);
+  assert.equal(+c._comparison.start, day(3));
+});
+
 test('upstream statistics calendar keeps Berlin month and DST boundaries', () => {
   WD.setLocale({ config: { time_zone: 'Asia/Baghdad' } });
   const midnight = (month, day) => new WD.ZDate(2026, month, day);

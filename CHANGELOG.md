@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.49.22-wekog.2
+- Gerätekarte: gemeinsamer Messzeitraum mit Hausgesamtzähler, später hinzukommenden Geräten und sichtbarer Abweichung.
+
 ## 0.49.22-wekog.1
 - Originalversion 0.49.22 mit der Korrektur für den Jahresverbrauch übernommen.
 - Statistik verwendet die Kalenderlogik des Originals mit Europe/Berlin. Die deutsche Uhr und Abrechnungsgrenzen der übrigen Karten bleiben erhalten.

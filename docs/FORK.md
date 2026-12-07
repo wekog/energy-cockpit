@@ -42,6 +42,12 @@ Es werden ausschließlich gemeinsam vorhandene Statistikintervalle addiert. Fehl
 
 Im erweiterten YAML-Bereich `home_energy` unterstützt dieser Fork neben `pv` auch `pv2` als zweiten PV-Ertragszähler. Beide werden für den physischen Strommix summiert; bei identischer ID wird nur einmal gezählt. Bezug und Einspeisung stehen weiterhin unter `import` und `export`. Die Originalkarten und ihre Gestaltung bleiben erhalten. Die neue Bilanzkarte nutzt dieselben Farbschemen (`theme`) und Kacheloberflächen wie das Original.
 
+## Gerätekarte mit gemeinsamem Messzeitraum
+
+In der Verbraucherkarte können ein Hausgesamtzähler (`house_energy_total`) und der Beginn des Messvergleichs (`comparison_start`, Datum als Zeichenfolge `JJJJ-MM-TT`) eingerichtet werden. Der Vergleich beginnt frühestens an diesem Datum, in einem späteren Kalenderjahr am 1. Januar. Die Summen verwenden nur Intervalle mit verwertbarer Hausstatistik. Alte Gerätewerte bleiben in der Statistik der jeweiligen Entität erhalten.
+
+Neue Geräte werden ab ihren vorhandenen Statistikdaten mitgerechnet. Optional begrenzt `since` die Daten eines Geräts auf den Einsatz am aktuellen Messpunkt. `shared: true` nimmt eine Detailmessung aus der Teilsumme, wenn sie bereits in einem anderen eingebundenen Zähler enthalten ist.
+
 ## Entwicklerupdates übernehmen
 
 Das Original bleibt als Git-Remote `upstream` bestehen. Vor einer Übernahme neue Upstream-Commits in einem Arbeitsbranch zusammenführen, Konflikte in den fünf Karten/Common-Zeitadaptern, Editor-Kit und Build-Reihenfolge prüfen, anschließend `npm test`, `npm run build` und `npm run check` ausführen. Die eigenständigen Dateien `german-time.js`, `ferraris.js` und `ferraris-card.js` begrenzen die Eingriffe in den Originalcode. Erst nach Prüfung ein eigenes Release mit `dist/energy-cockpit.js` veröffentlichen und dieses in HA installieren.

@@ -63,6 +63,9 @@ WD.addTranslations('nl', {
   'st.pvsav': 'Besparing door zonne-energie', 'st.feed': 'Opbrengst teruglevering', 'st.selfc': 'Zelfverbruik zonne-energie', 'st.cost': 'Kosten netstroom', 'st.aut': 'Zelfvoorziening',
   'st.amo': 'Terugverdientijd zonne-installatie', 'st.base': 'Basisverbruik (nacht)', 'st.monthly': 'Opbrengst zonne-energie per maand', 'st.record': 'Recorddag',
   'st.eff': 'Rendement', 'st.bat': 'Batterij', 'st.sum': 'Totaal', 'st.solar': 'Zonne-energie', 'st.recon': 'op {d}', 'st.cycles': 'Batterijcycli', 'st.temp': 'Temperatuur', 'st.soh': 'Gezondheid', 'st.pvall': 'Zonne-energie totaal',
+  'st.sc.cons': 'Verbruik', 'st.sc.prod': 'Opwek', 'st.sc.self': 'Eigen verbruik', 'st.sc.exp': 'Teruglevering',
+  'st.sc.title': 'Verloop', 'st.sc.h': 'per uur', 'st.sc.d': 'per dag', 'st.sc.m': 'per maand', 'st.sc.y': 'per jaar', 'st.pc.title': 'Stroomprijs', 'st.pc.today': 'vandaag', 'st.pc.tomorrow': 'morgen', 'st.pc.now': 'nu', 'st.pc.min': 'min', 'st.pc.max': 'max',
+  'st.dn.title': 'Energiebronnen', 'st.dn.grid': 'Net', 'st.dn.pv': 'Zon', 'st.dn.bat': 'Batterij', 'st.dn.cost': 'kosten', 'st.dn.saved': 'bespaard',
   'st.r.pv': 'Opwekking', 'st.r.self': 'Direct gebruikt', 'st.r.fed': 'Teruggeleverd', 'st.r.drawn': 'Afgenomen', 'st.r.selfq': 'Zelfverbruik', 'st.r.cons': 'Verbruik',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>van {i} {cur} investering</small>", 'st.eta': "Rendement ca. <b>{y} {cur}</b> per jaar", 'st.paid': '<b>Installatie heeft zichzelf terugverdiend 🎉</b>', 'st.eta.far': 'Nog onvoldoende gegevens voor een betrouwbare prognose', 'st.price.warn': '⚠ De stroomprijs is slechts {p} ct/kWh: dit veld verwacht <b>centen</b> (bijvoorbeeld 23.88), geen euro’s.',
   'st.glcost': "<b>{x}</b><i>{cur}</i><small>per jaar</small>", 'st.gltip': 'Laagste uurgemiddelde tussen 00:00 en 05:00, mediaan van de laatste {n} nachten', 'st.gl100': "100 W minder ≈ {x} {cur} per jaar", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>per jaar tegen de gemiddelde prijs van 7 dagen</small>", 'st.gl100.avg': "100 W minder ≈ {x} {cur} per jaar tegen de gemiddelde prijs van 7 dagen", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>per jaar tegen de naar netafname gewogen prijs van 7 dagen</small>", 'st.gl100.imp': "100 W minder ≈ {x} {cur} per jaar tegen de naar netafname gewogen prijs van 7 dagen",
@@ -82,7 +85,7 @@ WD.addTranslations('nl', {
 
   'room.title': 'Ruimteafrekening', 'room.week': 'Deze week', 'room.month': 'Deze maand', 'room.year': 'Dit jaar', 'room.prev': 'Vorig jaar',
   'room.tab.week': 'Week', 'room.tab.month': 'Maand', 'room.tab.year': 'Jaar', 'room.tab.prev': 'Vorig jaar',
-  'room.sum': 'Totaal', 'room.loading': 'Gegevens laden …',
+  'room.sum': 'Totaal', 'room.loading': 'Gegevens laden …', 'room.loading_hist': 'oudere maanden worden geladen …',
   'room.noprice': 'Geen prijs ingesteld: alleen kWh worden getoond.', 'room.csv': 'Kopiëren als CSV', 'room.copied': 'Gekopieerd',
   'room.since': 'Gegevens sinds', 'room.unconf': 'Nog niet ingesteld. Bewerk de kaart (potlood): de <b>wizard</b> helpt je de meters te selecteren.',
 });

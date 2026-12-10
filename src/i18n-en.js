@@ -63,6 +63,9 @@ WD.addTranslations('en', {
   'st.pvsav': 'Solar savings', 'st.feed': 'Export revenue', 'st.selfc': 'Solar self-consumption', 'st.cost': 'Grid electricity costs', 'st.aut': 'Energy independence',
   'st.amo': 'Solar system payback', 'st.base': 'Base load (overnight)', 'st.monthly': 'Solar yield per month', 'st.record': 'Record day',
   'st.eff': 'Efficiency', 'st.bat': 'Battery', 'st.sum': 'Total', 'st.solar': 'Solar', 'st.recon': 'on {d}', 'st.cycles': 'Battery cycles', 'st.temp': 'Temperature', 'st.soh': 'Health', 'st.pvall': 'Total solar',
+  'st.sc.cons': 'Consumption', 'st.sc.prod': 'Production', 'st.sc.self': 'Self-consumption', 'st.sc.exp': 'Feed-in',
+  'st.sc.title': 'History', 'st.sc.h': 'per hour', 'st.sc.d': 'per day', 'st.sc.m': 'per month', 'st.sc.y': 'per year', 'st.pc.title': 'Electricity price', 'st.pc.today': 'today', 'st.pc.tomorrow': 'tomorrow', 'st.pc.now': 'now', 'st.pc.min': 'min', 'st.pc.max': 'max',
+  'st.dn.title': 'Energy sources', 'st.dn.grid': 'Grid', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Battery', 'st.dn.cost': 'cost', 'st.dn.saved': 'saved',
   'st.r.pv': 'Production', 'st.r.self': 'Used directly', 'st.r.fed': 'Exported', 'st.r.drawn': 'Imported', 'st.r.selfq': 'Self-consumption', 'st.r.cons': 'Consumption',
   'st.earned': "<b>{e}</b><i>{cur}</i><small>of {i} {cur} investment</small>", 'st.eta': "Return approx. <b>{y} {cur}</b> per year", 'st.paid': '<b>System has paid for itself 🎉</b>', 'st.eta.far': 'Not enough data for a meaningful forecast', 'st.price.warn': '⚠ Electricity price is only {p} ¢/kWh: this field expects <b>cents</b> (for example 23.88), not euros.',
   'st.glcost': "<b>{x}</b><i>{cur}</i><small>per year</small>", 'st.gltip': 'Lowest hourly average from 00:00–05:00, median of the last {n} nights', 'st.gl100': "100 W less ≈ {x} {cur} per year", 'st.glcost.avg': "<b>{x}</b><i>{cur}</i><small>per year at 7-day avg price</small>", 'st.gl100.avg': "100 W less ≈ {x} {cur} per year at 7-day avg price", 'st.glcost.imp': "<b>{x}</b><i>{cur}</i><small>per year at 7-day import-weighted price</small>", 'st.gl100.imp': "100 W less ≈ {x} {cur} per year at 7-day import-weighted price",
@@ -82,7 +85,7 @@ WD.addTranslations('en', {
 
   'room.title': 'Room billing', 'room.week': 'This week', 'room.month': 'This month', 'room.year': 'This year', 'room.prev': 'Previous year',
   'room.tab.week': 'Week', 'room.tab.month': 'Month', 'room.tab.year': 'Year', 'room.tab.prev': 'Previous year',
-  'room.sum': 'Total', 'room.loading': 'Loading data …',
+  'room.sum': 'Total', 'room.loading': 'Loading data …', 'room.loading_hist': 'loading older months …',
   'room.noprice': 'No price configured: showing kWh only.', 'room.csv': 'Copy as CSV', 'room.copied': 'Copied',
   'room.since': 'Data since', 'room.unconf': 'Not set up yet. Edit the card (pencil): the <b>wizard</b> will help you select meters.',
 });

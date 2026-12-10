@@ -520,12 +520,13 @@ colors:
 
 Werte sind `#hex` (zum Beispiel `#22c55e`) oder `r,g,b` (zum Beispiel `34,197,94`). Ungültige Werte werden ignoriert. Die Farben gelten nur für die Karte, in der sie stehen, andere Karten bleiben unberührt.
 
-**Auch in Statistik und Geräte & Verbrauch:** Denselben Schlüssel `colors` verstehen auch die Statistik-Karte und die Geräte-Karte, zum Beispiel für dunklere Töne im hellen Farbschema. Trag ihn dort ebenfalls ein, die Karten übernehmen ihn nicht voneinander. In der Statistik-Karte gibt es dafür im Editor (Reiter „Alle Felder“) den Abschnitt **Farben**. Bei der Geräte-Karte geht es bisher nur im YAML-Editor.
+**Auch in Statistik, Geräte & Verbrauch und Raum-Abrechnung:** Denselben Schlüssel `colors` verstehen auch die Statistik-Karte, die Geräte-Karte und die Raum-Abrechnung, zum Beispiel für dunklere Töne im hellen Farbschema. Trag ihn dort ebenfalls ein, die Karten übernehmen ihn nicht voneinander. In der Statistik-Karte gibt es dafür im Editor (Reiter „Alle Felder“) den Abschnitt **Farben**, in der Raum-Abrechnung den Abschnitt **Farben der Herkunft**. Bei der Geräte-Karte geht es bisher nur im YAML-Editor.
 
 | Karte | Schlüssel, die wirken |
 |---|---|
 | Statistik | `pv` (Solar), `grid_import` (Stromkosten Netz, Bezug), `grid_export` (Einspeisung), `battery` (ohne Angabe gilt `battery_charge`, so passt derselbe `colors`-Block aus dem Energiefluss), `home` (Autarkie) |
 | Geräte & Verbrauch | `pv` (Solaranteil, „Jetzt mit Sonne“), `grid_import` (Netzanteil) |
+| Raum-Abrechnung | Herkunft der Energie in Balken, Ring und Legende: `grid_import` (Netz), `battery` (ohne Angabe gilt `battery_charge`), `pv` |
 
 `text_muted` und `text` wirken in allen Karten (Energiefluss, Statistik, Geräte & Verbrauch, Raum-Abrechnung) und in jedem Farbschema.
 
@@ -973,6 +974,33 @@ battery_losses: true
 battery_efficiency: 90          # optional: Zahl in Prozent oder ein Sensor/Helfer (sensor.batterie_wirkungsgrad), sonst aus den Zählern
 ```
 
+### Donut der Energiequellen (optional): `donut`
+
+Mit `donut: true` zeigt die Statistik unter den Geldkacheln einen Donut: **woher der Verbrauch im gewählten Zeitraum kam** (Heute, Woche, Monat, Jahr, Gesamt, wie die Reiter oben).
+
+```yaml
+type: custom:energy-cockpit-stats-card
+donut: true
+```
+
+- **Segmente:** Netz (Bezug, mit `grid2_total` auch der zweite Zähler), Solar (direkt genutzt: Verbrauch ohne Netz und Batterie) und Batterie (Entladung). Ohne Batteriezähler gibt es nur Netz und Solar.
+- **In der Mitte** steht der Verbrauch des Zeitraums in kWh, **auf den Segmenten** der Anteil in Prozent (ab 8 %).
+- **Legende:** je Quelle kWh, Anteil und Euro. Netz zeigt seine Kosten ohne Grundgebühr, Solar und Batterie teilen sich die Solar-Ersparnis der Kachel nach kWh. Ohne Preise fehlt die Euro-Spalte.
+- Im Editor unter „Alle Felder“: **Donut der Energiequellen**. Ohne die Option ändert sich nichts.
+
+**Verlauf und Strompreis daneben (optional):** Auf breiten Bildschirmen stehen bis zu drei Teile nebeneinander, auf schmalen untereinander. Jeder Teil lässt sich einzeln einschalten, auch ohne Donut:
+
+```yaml
+donut: true
+source_chart: true      # Verlauf: Netz, Solar und Batterie als gestapelte Balken
+price_chart: true       # Strompreis je Stunde aus grid_price (oder: price_chart: sensor.nordpool)
+```
+
+- **Verlauf (`source_chart`):** gestapelte Balken in denselben Farben wie der Donut. Oben schaltest du zwischen **Verbrauch** (Netz, Solar direkt, Batterie = Gesamtverbrauch, zeigt die Autarkie) und **Erzeugung** (Eigenverbrauch und Einspeisung = PV-Erzeugung, zeigt den Eigenverbrauchsanteil) um. Womit er startet, legt `source_chart_mode: consumption` (Standard) oder `production` fest. Ohne Batteriezähler fehlt die Batterie in Donut, Verlauf und Tooltip. Der Verlauf folgt dem Reiter: Heute 24 Stunden, Woche 7 Tage, Monat seine Tage (auch ein angetippter früherer Monat), Jahr 12 Monate, Gesamt die Jahre. Ein Balken antippen oder mit der Maus darüber zeigt die Werte. Die Stunden enden mit der letzten vollen Stunde. Dafür lädt die Karte zwei kleine Abfragen (Stunden von heute, Tage seit Wochen- bzw. Monatsbeginn), Jahr und Gesamt kommen aus den schon geladenen Monatswerten. Anlass: [#126](https://github.com/msucimaker3112/energy-cockpit/issues/126), [#141](https://github.com/msucimaker3112/energy-cockpit/issues/141).
+- **Strompreis (`price_chart`):** Preis je Stunde für heute, mit Vorschau auch für morgen. Abgeschlossene Stunden kommen aus der Statistik des Sensors (blasser), die laufende ist umrandet, kommende Stunden stammen aus der Vorschau im Sensor. Gelesen werden die üblichen Attribute: `raw_today`/`raw_tomorrow` (Nord Pool), `data` (EPEX Spot), `today`/`tomorrow`, `prices` und `forecast`, auch mit 15-Minuten-Preisen (gemittelt je Stunde). Farben: günstig grün, mittel gelb, teuer rot, gemessen am Tag. `price_chart: true` nimmt `grid_price`, wenn das ein Sensor ist; mit `price_chart: sensor.…` ein eigener Sensor. Ein fester Preis ohne Vorschau zeigt nichts. Sensoren in Cent (Einheit „ct“) werden umgerechnet. Anlass: [#110](https://github.com/msucimaker3112/energy-cockpit/issues/110).
+
+Anlass: [#128](https://github.com/msucimaker3112/energy-cockpit/issues/128), Wunsch von PV-Joe. Ein Segment für die Verluste des Wechselrichters braucht einen eigenen Zähler und kommt später zusammen mit der Hybrid-Ansicht ([#145](https://github.com/msucimaker3112/energy-cockpit/issues/145)).
+
 ### Langzeit-Ansicht (optional)
 
 **Wofür:** Die Karte zeigt sonst nur das aktuelle Jahr und das Vorjahr. Mit `long_term: true` liest sie alle Jahre, die in der Langzeitstatistik von Home Assistant liegen. Einschalten im Assistenten (Schritt *Langzeit*) oder im YAML. Ohne die Option bleibt die Karte genau wie bisher.
@@ -1066,6 +1094,9 @@ Unterhalb der Tabelle zeigt die Karte zum Vergleich immer auch den Betrag für "
 | `standby_w` | Schwelle für die nächtliche Grundlast (0 bis 5 Uhr) in Watt (Zahl oder `input_number`, Standard 80). |
 | `active_w` | Ab dieser Leistung gilt eine Stunde als aktiv (Standard 100 W). |
 | `archive` | Optional: Sensor mit dem Attribut `monate` (Monatsarchiv). Siehe unten. |
+| `colors` | Optional: eigene Farben für die Herkunft (Netz, Batterie, PV) mit `grid_import`, `battery` (ohne Angabe gilt `battery_charge`) und `pv`, als `#hex` oder `r,g,b`. Dieselben Werte wie in der Statistik-Karte, damit beide Karten gleich aussehen. Siehe „Eigene Farben: `colors`“. |
+
+**Laden:** Die Karte merkt sich die abgeschlossenen Tage im Browser und lädt danach nur noch die letzten 57 Tage neu. Beim allerersten Öffnen (oder nach einer geänderten Zählerliste) lädt sie die älteren Monate einmal im Hintergrund nach, unten steht dann „ältere Monate werden geladen …“. Preise stecken nicht im Speicher, ein geänderter Preis wirkt sofort ([#148](https://github.com/msucimaker3112/energy-cockpit/issues/148)).
 
 **Hinweise:** Die Kosten werden mit den **aktuellen** Preisen berechnet. Ändert sich ein Preis, ändern sich auch die Werte vergangener Zeiträume. Für eine rechtssichere Abrechnung die Monatswerte (Tabelle oder CSV) am Monatsende festhalten und die Bewertungsregel mit dem Mieter schriftlich vereinbaren.
 
@@ -1209,16 +1240,16 @@ Die Summe in der Plakette ist die Summe der Messwerte der Einzelverbraucher und 
 
 ## Sprache, Zahlen und Uhrzeit
 
-Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch und Finnisch**. Englisch und Niederländisch sind vollständig. Bei **Französisch und Finnisch** fehlt noch etwa die Hälfte der Texte, sie erscheinen vorerst auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Die Editoren und der Einrichtungsassistent bleiben deutsch.
+Die Karten sprechen **Deutsch, Englisch, Niederländisch, Französisch, Finnisch und Spanisch**. Fehlt in einer Sprache ein Text, erscheint er auf Deutsch. Welche Sprache sie zeigen, bestimmt die Sprache in deinem **Home-Assistant-Profil** (Profil → Allgemein). Jede andere Sprache zeigt Deutsch. Die Editoren und der Einrichtungsassistent bleiben deutsch.
 
 Läuft dein Home Assistant auf Englisch, du möchtest die Karte aber auf Deutsch lesen, legst du die Sprache in der Karte fest:
 
 ```yaml
-language: de        # auto (Standard), de, en, nl, fr oder fi
+language: de        # auto (Standard), de, en, nl, fr, fi oder es
 ```
 
 Im Assistenten steht das Feld im Schritt „Aussehen“ als **Sprache der Karte**. Jede Karte hat ihre eigene Einstellung. Mischst du Karten mit verschiedenen Sprachen auf einer Ansicht, sind Texte, die erst beim Antippen entstehen (zum Beispiel das „?“-Fenster), unter Umständen in der Sprache der zuletzt aktualisierten Karte.
 
 **Zahlen und Uhrzeit** richten sich nach deinem Profil in Home Assistant: **Zahlenformat** („1.234,5“, „1,234.5“ oder „1 234,5“) und **Uhrzeitformat** (12 oder 24 Stunden). Steht dort „Sprache“, gilt das Format der Kartensprache. Ohne Eintrag ändert sich für dich nichts, wenn Home Assistant auf Deutsch läuft.
 
-Die Übersetzungen sind ein erster Durchgang. Dank an [@aavdberg](https://github.com/aavdberg) (Umschaltung, Englisch, Niederländisch), [@bartjackbakker](https://github.com/bartjackbakker) (Prüfung Niederländisch), Shadowspocket (Französisch, [#39](https://github.com/msucimaker3112/energy-cockpit/pull/39)) und [@omcberry](https://github.com/omcberry) (Finnisch, [#30](https://github.com/msucimaker3112/energy-cockpit/issues/30)). Verbesserungen sind willkommen, am liebsten als kleiner Pull Request für die Dateien `src/i18n-en.js`, `src/i18n-nl.js`, `src/i18n-fr.js` und `src/i18n-fi.js`. Welche Texte in einer Sprache noch fehlen, zeigt `npm run missing -- fr` (oder `fi`).
+Die Übersetzungen sind ein erster Durchgang. Dank an [@aavdberg](https://github.com/aavdberg) (Umschaltung, Englisch, Niederländisch), [@bartjackbakker](https://github.com/bartjackbakker) (Prüfung Niederländisch), Shadowspocket (Französisch, [#39](https://github.com/msucimaker3112/energy-cockpit/pull/39)), [@omcberry](https://github.com/omcberry) (Finnisch, [#30](https://github.com/msucimaker3112/energy-cockpit/issues/30)) und [@bananet](https://github.com/bananet) (Spanisch, [#149](https://github.com/msucimaker3112/energy-cockpit/pull/149)). Verbesserungen sind willkommen, am liebsten als kleiner Pull Request für die Dateien `src/i18n-en.js`, `src/i18n-nl.js`, `src/i18n-fr.js`, `src/i18n-fi.js` und `src/i18n-es.js`. Welche Texte in einer Sprache noch fehlen, zeigt `npm run missing -- fr` (oder `fi`, `es`).

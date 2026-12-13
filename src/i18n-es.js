@@ -1,10 +1,10 @@
 /* Traducciones al español para los textos de la tarjeta durante su uso. */
 WD.addTranslations('es', {
-  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo de la vivienda',
+  'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
   'flow.cons_total': 'Consumidores', 'flow.rest': 'Sin asignar', 'flow.grest': 'Otros', 'flow.restpct': '{n} % medido', 'flow.soc': 'Nivel de carga', 'flow.temp': 'Temperatura',
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
   'flow.via.miss': '⚠ La opción «La energía solar pasa por la batería» también necesita la potencia de salida hacia la vivienda (<b>battery.power_out</b>); hasta entonces se utilizará la distribución normal.', 'flow.gas': 'Gas', 'flow.oil': 'Gasóleo', 'flow.water': 'Agua', 'gas.heat': 'Calefacción', 'gas.hw': 'Agua caliente', 'gas.today': 'Hoy', 'tag.gas.on': 'Calefacción', 'tag.water.on': 'En circulación', 'tag.today': 'Hoy',
-  'pill.aut': 'Autonomía energética actual', 'pill.self': 'Autoconsumo actual', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
+  'pill.aut': 'Autonomía energética', 'pill.self': 'Autoconsumo', 'pv.use.home': 'Vivienda', 'pv.use.bat': 'Batería', 'pv.use.grid': 'Red', 'pv.use.store': 'Almacenamiento',
   'stat.pv': 'Solar hoy', 'stat.fc1': 'Solar mañana', 'stat.fc2': 'Solar pasado mañana', 'stat.fc0': 'Previsión de hoy', 'stat.fc1p': 'Previsión mañana', 'stat.fc2p': 'Previsión pasado mañana', 'stat.imp': 'Importación de red hoy', 'stat.exp': 'Exportación a red', 'stat.bat': 'Batería ± hoy', 'stat.aut': 'Autonomía energética hoy',
   'mix.pv': 'Solar', 'mix.bat': 'Batería', 'mix.grid': 'Red',
   'tag.offline': 'Sin conexión', 'tag.producing': 'Produciendo', 'tag.idle': 'Inactivo', 'tag.balanced': 'Equilibrado',
@@ -13,7 +13,7 @@ WD.addTranslations('es', {
   'forecast': 'Previsión', 'forecast.day': 'Previsión de hoy', 'offline': 'sin conexión',
   'ka.on': '● Activa', 'ka.wait': '☝ Toca una vez para mantener la pantalla encendida',
   'waste.today': 'Hoy', 'waste.tomorrow': 'Mañana',
-  'bat.usable_pct': 'utilizable', 'bat.usable_slow': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Cargando</span> <b>lentamente</b></div>', 'bat.full_at': '<div class="sr"><span>Carga completa a las</span> <b>{time}</b></div><div class="sr"><span>Tiempo hasta la carga completa</span> <b>{dur}</b></div>',
+  'bat.usable_pct': 'utilizable', 'bat.usable_lbl': 'Utilizable', 'bat.usable_slow': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Cargando</span> <b>lentamente</b></div>', 'bat.full_at': '<div class="sr"><span>Carga completa a las</span> <b>{time}</b></div><div class="sr"><span>Tiempo hasta la carga completa</span> <b>{dur}</b></div>',
   'bat.last_24': '<div class="sr"><span>Duración</span> <b>más de 24 h</b></div><div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div>', 'bat.last_until': '<div class="sr"><span>Se agotará a las</span> <b>{time}</b></div><div class="sr"><span>Tiempo hasta agotarse</span> <b>{dur}</b></div>',
   'bat.full': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div>', 'bat.usable': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div><div class="sr"><span>Reserva</span> <b>{res} %</b></div>', 'bat.usable0': '<div class="sr"><span>Utilizable</span> <b>{kwh} kWh</b></div>',
   'dur.2days': '> 2 días',
@@ -45,6 +45,7 @@ WD.addTranslations('es', {
   'why.none': 'No hay datos para explicar esta situación en este momento.', 'why.top': 'incluidos {n} {w}', 'bat.in2': ' (solar 2 <b>{pv}</b> · home <b>{ac}</b>)',
   'xt.alarm': 'Alarma',
   'sky.sunny': 'Soleado', 'sky.clear-night': 'Despejado por la noche', 'sky.partlycloudy': 'Parcialmente nuboso', 'sky.cloudy': 'Nuboso', 'sky.fog': 'Niebla', 'sky.rainy': 'Lluvia', 'sky.pouring': 'Lluvia intensa', 'sky.snowy': 'Nieve', 'sky.snowy-rainy': 'Aguanieve', 'sky.lightning': 'Tormenta', 'sky.lightning-rainy': 'Tormenta con lluvia', 'sky.hail': 'Granizo', 'sky.windy': 'Ventoso', 'sky.windy-variant': 'Viento y nubes', 'sky.exceptional': 'Fenómeno meteorológico excepcional', 'sky.cloud': 'Nubosidad', 'sky.wind': 'Viento', 'sky.nofc': 'La entidad meteorológica no ofrece previsión',
+  'trend.title': "Últimos {m} min", 'trend.pv': "Producción", 'trend.home': "Consumo", 'trend.sur': "Excedente", 'trend.def': "Consumo de red", 'trend.now': "ahora",
   'ban.tonet0': 'Power is flowing to the grid', 'stat.home': 'Vivienda hoy', 'stat.cdaily': '{n} hoy', 'stat.home.excl': 'Vivienda hoy sin {n}', 'status.on': 'ENCENDIDO', 'status.off': 'APAGADO', 'status.unknown': 'Desconocido', 'close': 'Cerrar',
 
   'dev.title': 'Dispositivos y consumo', 'dev.room': 'Estancia', 'dev.err': 'Falta rooms: configura al menos una estancia', 'dev.next': 'Siguiente →',
@@ -152,7 +153,7 @@ WD.addTranslations('es', {
   "bat.io.pv": "Entrada solar <b>{in}</b> · salida <b>{out}</b>",
   "st.cc.title": "Coste por consumidor",
   // Textos nuevos de 0.50.0 (donut, historial, precio, carga de la facturación por estancias), añadidos por Flo: revisión bienvenida
-  'st.dn.title': 'Fuentes de energía', 'st.dn.grid': 'Red', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Batería', 'st.dn.cost': 'coste', 'st.dn.saved': 'ahorrado',
+  'st.dn.title': 'Fuentes de energía', 'st.dn.grid': 'Red', 'st.dn.pv': 'Solar', 'st.dn.bat': 'Batería', 'st.dn.cost': 'coste', 'st.dn.saved': 'ahorro',
   'st.sc.cons': 'Consumo', 'st.sc.prod': 'Producción', 'st.sc.self': 'Autoconsumo', 'st.sc.exp': 'Inyección a red',
   'st.sc.title': 'Historial', 'st.sc.h': 'por hora', 'st.sc.d': 'por día', 'st.sc.m': 'por mes', 'st.sc.y': 'por año',
   'st.pc.title': 'Precio de la electricidad', 'st.pc.today': 'hoy', 'st.pc.tomorrow': 'mañana', 'st.pc.now': 'ahora', 'st.pc.min': 'mín', 'st.pc.max': 'máx',

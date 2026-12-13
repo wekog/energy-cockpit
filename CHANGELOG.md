@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.50.0-wekog.2
+- Energiefluss: `show_share` zeigt den Anteil am Hausverbrauch auch für Verbrauchergruppen, deren Geräte und den nicht zugeordneten Rest.
+
 ## 0.50.0-wekog.1
 - Originalversion 0.50.0 übernommen. Ferraris-Bilanz, deutsche Zeit und gemeinsamer Messzeitraum bleiben im Fork verfügbar.
 

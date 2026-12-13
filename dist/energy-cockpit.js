@@ -1,4 +1,4 @@
-/*! energy-cockpit v0.50.0-wekog.1 - MIT License */
+/*! energy-cockpit v0.50.0-wekog.2 - MIT License */
 /* ---- german-time.js ---- */
 /* Kalenderzeit dieses Forks: immer Europe/Berlin. Kein Eingriff in window.Date. */
 const EC_TIME = (() => {
@@ -2489,6 +2489,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (sam) links.push('bundle');
     // show_share (optional): Anteil jedes Verbrauchers am Hausverbrauch in Prozent, rechts neben dem Wert
     const showShare = c.show_share === true || String(c.show_share).toLowerCase() === 'true';
+    const groupShare = showShare ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : '';
     const cons = c.consumers.map((x, i) => {
       if (x.entity && !sam) links.push('c' + i);
       return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}" data-k="c${i}" data-e="${esc(x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
@@ -2511,7 +2512,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (!sam) links.push('g' + i);
         return `<div class="grp" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
           <div class="g-hd">${g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`}<span class="lbl">${esc(g.name)}</span></div>
-          <div class="val"><span class="num">—</span><span class="unit"></span></div>
+          <div class="val"><span class="num">—</span><span class="unit"></span>${groupShare}</div>
           <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
         </div>`;
       }).join('');
@@ -2520,7 +2521,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (!sam) links.push('grest');
         grps += `<div class="grp rest" data-k="grest" style="--c:${PAL.mut}">
           <div class="g-hd"><span class="ico"><ha-icon icon="mdi:help-circle-outline"></ha-icon></span><span class="lbl">${esc((c.rest && c.rest.name) || T('flow.rest'))}</span></div>
-          <div class="val"><span class="num">—</span><span class="unit"></span></div>
+          <div class="val"><span class="num">—</span><span class="unit"></span>${groupShare}</div>
           <div class="its"><div class="it"><span class="in rest-t"></span></div></div>
         </div>`;
       }
@@ -3689,6 +3690,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     }
     const G = c.consumer_groups || [];
     if (G.length) {
+      const share = (w) => w === null || !(home > TH) ? '—' : String(Math.min(999, Math.round(w / home * 100)));
+      const shareSuffix = (w) => showShare && home > TH ? ` · ${share(w)} %` : '';
       // Einzelverbraucher neben den Gruppen zaehlen ebenfalls als erfasst (sumAll enthaelt hier erst die Einzelverbraucher)
       let known = sumAll, vis = 0;
       G.forEach((g, i) => {
@@ -3703,7 +3706,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
           const hzItem = this._hzOn() && !!x.entity && this._hz(`i${i}-${j}`, p === null || p <= onW(x));
           it.classList.toggle('off', (!!x.entity && (!st || st.state === 'unavailable')) || hzItem);
           let txt = '';
-          if (p !== null) { sum += p; any = true; const sp = this._sw(p); txt = sp[0] + ' ' + sp[1]; }
+          if (p !== null) { sum += p; any = true; const sp = this._sw(p); txt = sp[0] + ' ' + sp[1] + shareSuffix(p); }
           const sec = x.secondary && h.states[x.secondary];
           if (!txt && sec && !['unavailable', 'unknown'].includes(sec.state)) {
             const dec = x.secondary_decimals === undefined ? 1 : x.secondary_decimals;
@@ -3722,7 +3725,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const tot = g.entity ? watt(h, g.entity) : null, gv = tot !== null ? tot : sum;
         const rr = g.entity ? this._$(`[data-gr="${i}"]`) : null;
         if (rr) {
-          const rw = tot === null ? null : Math.max(0, tot - sum), sp = rw === null ? null : this._sw(rw), txt = sp ? sp[0] + ' ' + sp[1] : '';
+          const rw = tot === null ? null : Math.max(0, tot - sum), sp = rw === null ? null : this._sw(rw), txt = sp ? sp[0] + ' ' + sp[1] + shareSuffix(rw) : '';
           rr.style.display = rw === null ? 'none' : '';
           rr.classList.toggle('on', (rw || 0) > TH);
           const b = rr.querySelector('b');
@@ -3739,6 +3742,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const on = shown && gv > onW(g);
         el.classList.toggle('on', on);
         this._anim('g' + i, any || tot !== null ? gv : null, el);
+        if (showShare) this._set(`[data-k="g${i}"] .shr .num`, share(any || tot !== null ? gv : null));
         this._link('g' + i, on, false, rgb(g.color, '167,139,250'), gv);
       });
       const rel = this._$('[data-k="grest"]');
@@ -3757,6 +3761,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const on = rest > TH;
         rel.classList.toggle('on', on);
         this._anim('grest', rest, rel);
+        if (showShare) this._set('[data-k="grest"] .shr .num', share(rest));
         this._link('grest', on, false, PAL.mut, rest);
         this._set('.rest-t', home > TH ? T('flow.restpct', { n: Math.round(Math.min(1, (known + bmChg) / home) * 100) }) : '');
       }
@@ -5154,7 +5159,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:0.50.0-wekog.1:', RMEM = new Map();
+  const RCACHE = 'ecr:0.50.0-wekog.2:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -6272,7 +6277,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
-  const CACHE = 'ecs:0.50.0-wekog.1:';
+  const CACHE = 'ecs:0.50.0-wekog.2:';
   const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const keepGet = (store, k) => {
     if (store.has(k)) return store.get(k);

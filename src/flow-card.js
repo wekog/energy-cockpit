@@ -1154,6 +1154,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (sam) links.push('bundle');
     // show_share (optional): Anteil jedes Verbrauchers am Hausverbrauch in Prozent, rechts neben dem Wert
     const showShare = c.show_share === true || String(c.show_share).toLowerCase() === 'true';
+    const groupShare = showShare ? '<span class="shr"><span class="num">—</span><span class="unit">%</span></span>' : '';
     const cons = c.consumers.map((x, i) => {
       if (x.entity && !sam) links.push('c' + i);
       return `<div class="cons${x.size === 'gross' || x.size === 'big' ? ' big' : (x.size === 'mittel' || x.size === 'mid' ? ' mid' : '')}${showShare && x.entity ? ' sh' : ''}" data-k="c${i}" data-e="${esc(x.entity || x.secondary)}" style="--c:${rgb(x.color, '167,139,250')}">
@@ -1176,7 +1177,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (!sam) links.push('g' + i);
         return `<div class="grp" data-k="g${i}" style="--c:${rgb(g.color, '167,139,250')}">
           <div class="g-hd">${g.image ? `<span class="ico logo"><img src="${esc(g.image)}" alt=""></span>` : `<span class="ico"><ha-icon icon="${esc(g.icon || 'mdi:door')}"></ha-icon></span>`}<span class="lbl">${esc(g.name)}</span></div>
-          <div class="val"><span class="num">—</span><span class="unit"></span></div>
+          <div class="val"><span class="num">—</span><span class="unit"></span>${groupShare}</div>
           <div class="its">${(g.items || []).map((x, j) => `<div class="it" data-i="${i}-${j}" data-e="${esc(x.entity || x.secondary)}"><i></i><span class="in">${esc(this._nm(x))}</span><b></b></div>`).join('')}${g.entity ? `<div class="it grr" data-gr="${i}" data-e="${esc(g.entity)}" style="order:999"><i></i><span class="in">${esc(g.rest_name || T('flow.grest'))}</span><b></b></div>` : ''}</div>
         </div>`;
       }).join('');
@@ -1185,7 +1186,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         if (!sam) links.push('grest');
         grps += `<div class="grp rest" data-k="grest" style="--c:${PAL.mut}">
           <div class="g-hd"><span class="ico"><ha-icon icon="mdi:help-circle-outline"></ha-icon></span><span class="lbl">${esc((c.rest && c.rest.name) || T('flow.rest'))}</span></div>
-          <div class="val"><span class="num">—</span><span class="unit"></span></div>
+          <div class="val"><span class="num">—</span><span class="unit"></span>${groupShare}</div>
           <div class="its"><div class="it"><span class="in rest-t"></span></div></div>
         </div>`;
       }
@@ -2354,6 +2355,8 @@ class EnergyCockpitFlowCard extends HTMLElement {
     }
     const G = c.consumer_groups || [];
     if (G.length) {
+      const share = (w) => w === null || !(home > TH) ? '—' : String(Math.min(999, Math.round(w / home * 100)));
+      const shareSuffix = (w) => showShare && home > TH ? ` · ${share(w)} %` : '';
       // Einzelverbraucher neben den Gruppen zaehlen ebenfalls als erfasst (sumAll enthaelt hier erst die Einzelverbraucher)
       let known = sumAll, vis = 0;
       G.forEach((g, i) => {
@@ -2368,7 +2371,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
           const hzItem = this._hzOn() && !!x.entity && this._hz(`i${i}-${j}`, p === null || p <= onW(x));
           it.classList.toggle('off', (!!x.entity && (!st || st.state === 'unavailable')) || hzItem);
           let txt = '';
-          if (p !== null) { sum += p; any = true; const sp = this._sw(p); txt = sp[0] + ' ' + sp[1]; }
+          if (p !== null) { sum += p; any = true; const sp = this._sw(p); txt = sp[0] + ' ' + sp[1] + shareSuffix(p); }
           const sec = x.secondary && h.states[x.secondary];
           if (!txt && sec && !['unavailable', 'unknown'].includes(sec.state)) {
             const dec = x.secondary_decimals === undefined ? 1 : x.secondary_decimals;
@@ -2387,7 +2390,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const tot = g.entity ? watt(h, g.entity) : null, gv = tot !== null ? tot : sum;
         const rr = g.entity ? this._$(`[data-gr="${i}"]`) : null;
         if (rr) {
-          const rw = tot === null ? null : Math.max(0, tot - sum), sp = rw === null ? null : this._sw(rw), txt = sp ? sp[0] + ' ' + sp[1] : '';
+          const rw = tot === null ? null : Math.max(0, tot - sum), sp = rw === null ? null : this._sw(rw), txt = sp ? sp[0] + ' ' + sp[1] + shareSuffix(rw) : '';
           rr.style.display = rw === null ? 'none' : '';
           rr.classList.toggle('on', (rw || 0) > TH);
           const b = rr.querySelector('b');
@@ -2404,6 +2407,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const on = shown && gv > onW(g);
         el.classList.toggle('on', on);
         this._anim('g' + i, any || tot !== null ? gv : null, el);
+        if (showShare) this._set(`[data-k="g${i}"] .shr .num`, share(any || tot !== null ? gv : null));
         this._link('g' + i, on, false, rgb(g.color, '167,139,250'), gv);
       });
       const rel = this._$('[data-k="grest"]');
@@ -2422,6 +2426,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
         const on = rest > TH;
         rel.classList.toggle('on', on);
         this._anim('grest', rest, rel);
+        if (showShare) this._set('[data-k="grest"] .shr .num', share(rest));
         this._link('grest', on, false, PAL.mut, rest);
         this._set('.rest-t', home > TH ? T('flow.restpct', { n: Math.round(Math.min(1, (known + bmChg) / home) * 100) }) : '');
       }

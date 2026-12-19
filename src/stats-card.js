@@ -58,6 +58,8 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 /* #95 (PV-Joe): Geldkacheln und CO\u2082 im Glas-Look wie "Kosten pro Verbraucher": Rahmen und Schimmer in der Farbe des Punkts */
 .panel.m,.panel.co2{background:linear-gradient(150deg,rgba(var(--c),.11),rgba(var(--c),.015) 62%),var(--panel);border-color:rgba(var(--c),.22)}
 .panel.m{min-width:0}
+/* #95 (PV-Joe): Werte der Geldkacheln einer Reihe auf gleicher Höhe, auch wenn ein Titel umbricht */
+@supports (grid-template-rows:subgrid){.money .panel.m{display:grid;grid-row:span 4;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);row-gap:0;align-content:start}.money .panel.m>.lbl{align-self:start;min-width:0;overflow-wrap:anywhere;hyphens:auto}.money .panel.m>.lbl i{flex:none}}
 /* #95: lange Werte (Jahr, Gesamt) auf dem Handy: die Zahl schrumpft mit --fit (siehe _fitNums), statt rechts aus der Kachel zu laufen */
 .m .v{display:flex;align-items:baseline;margin-top:10px;min-width:0;white-space:nowrap}
 .m .num{font-size:calc(2rem*var(--vs,1)*var(--fit,1));font-weight:800;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums;color:rgb(var(--c));text-shadow:none}
@@ -102,7 +104,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .sc-lab span,.pc-lab span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:visible}
 .pc-lab span.sep{margin-left:6px;text-align:left}
 .dn svg{width:156px;height:156px;flex:none}
-.dn svg .pc{font-size:8px;font-weight:800;fill:#0b1020;text-anchor:middle;dominant-baseline:central}
+.dn svg .pc{font-size:8px;font-weight:800;text-anchor:middle;dominant-baseline:central}
 .dn svg .tt{font-size:15px;font-weight:800;fill:var(--txt);text-anchor:middle}
 .dn svg .tu{font-size:7px;font-weight:600;fill:rgb(var(--mut));text-anchor:middle;letter-spacing:.04em}
 .dn-leg{flex:1 1 240px;max-width:560px;min-width:0;display:grid;grid-template-columns:auto 1fr auto auto auto;column-gap:12px;row-gap:9px;align-items:baseline;font-size:calc(.84rem*var(--ts,1));font-variant-numeric:tabular-nums}
@@ -193,7 +195,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
 .detail{margin-top:10px;font-size:calc(.78rem*var(--ts,1));color:rgb(var(--mut));text-align:center;min-height:18px}
 .detail b{color:var(--txt);font-weight:600}
 footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));grid-gap:10px;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}
-.stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:rgba(var(--ov),.028);border:1px solid rgba(var(--ov),.04);min-width:0}
+.stat{display:flex;flex-direction:column;padding:10px 13px;border-radius:15px;background:linear-gradient(150deg,rgba(var(--c,var(--ov)),.11),rgba(var(--c,var(--ov)),.015) 62%);border:1px solid rgba(var(--c,var(--ov)),.2);min-width:0}
 .sv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:10px;margin-top:auto;padding-top:6px;min-width:0}
 .sv>span{color:rgb(var(--mut));font-size:calc(.74rem*var(--ts,1));font-weight:500}
 .stat b{margin-left:auto;text-align:right;font-size:calc(1.1rem*var(--ts,1));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -262,6 +264,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
 .narrow .m .lbl{min-height:3em;align-items:flex-start}
 .narrow .m .lbl i{margin-top:.28em;flex:none}
 .narrow .money.three .m:last-child{grid-column:1 / -1}
+.money.mc .m:last-child{grid-column:auto!important}
 .narrow .duo{grid-template-columns:1fr}
 .narrow .cc-top{flex-wrap:wrap}
 .narrow .cc-live{margin:9px 0 0 46px}
@@ -272,7 +275,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   // ohne diesen Speicher lädt jeder Besuch das ganze Jahr noch einmal
   const PAST = new WeakMap();
   // Zuletzt berechnete Werte: Beim erneuten Oeffnen stehen sie sofort da, waehrend die Karte neu laedt (#95)
-  const SNAP = ['_td', '_tdDay', '_m', '_impStart', '_rec', '_nights', '_ccV', '_ccW', '_ccBad', '_ccPriced', '_hpV', '_glAvg', '_glMode', '_co2', '_noYear', '_noHist', '_noPast', '_co2NoPast', '_histData'];
+  const SNAP = ['_td', '_tdDay', '_m', '_impStart', '_rec', '_nights', '_ccV', '_ccW', '_ccBad', '_ccPriced', '_hpV', '_gcD', '_glAvg', '_glMode', '_co2', '_noYear', '_noHist', '_noPast', '_co2NoPast', '_histData'];
   const pastStore = (h) => { const k = h.connection || h.callWS; let m = PAST.get(k); if (!m) PAST.set(k, (m = new Map())); return m; };
   // Abgeschlossene Zeiträume zusätzlich im Browser speichern (#95): Bei langen Historien dauert es sonst nach jedem Neustart der App wieder Minuten.
   // Schlüssel mit Kartenversion und Einstellungen, damit nach einem Update oder geänderter Karte neu gerechnet wird
@@ -299,27 +302,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
   const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
   const hourKey = (t) => { const d = new Date(t); return `${dayKey(t)} ${p2(d.getHours())}`; };
   const msOf = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
-  // #110: Preisvorschau aus den Attributen gängiger Sensoren, gemittelt je Stunde (auch 15-Minuten-Preise). Nord Pool: raw_today/raw_tomorrow,
-  // EPEX Spot: data, Tibber und andere: today/tomorrow, prices, forecast. Einträge mit Startzeit und Preis; reine Zahlenlisten zählen als Stunden ab 0 Uhr
-  const priceForecast = (a) => {
-    const sum = {}, cnt = {};
-    const put = (t, v) => { if (!isFinite(t) || typeof v !== 'number' || !isFinite(v)) return; const k = hourKey(t); sum[k] = (sum[k] || 0) + v; cnt[k] = (cnt[k] || 0) + 1; };
-    const startOf = (o) => { const s = o.start || o.start_time || o.startsAt || o.starts_at || o.from || o.time || o.datetime; return s ? (typeof s === 'number' ? (s < 1e12 ? s * 1000 : s) : Date.parse(s)) : NaN; };
-    const priceOf = (o) => { for (const n of ['price', 'value', 'total', 'price_per_kwh', 'price_ct_per_kwh', 'marketprice']) { if (typeof o[n] === 'number') return n === 'price_ct_per_kwh' ? o[n] / 100 : n === 'marketprice' ? o[n] / 1000 : o[n]; if (typeof o[n] === 'string' && isFinite(parseFloat(o[n]))) return parseFloat(o[n]); } return NaN; };
-    const list = (l, day) => {
-      if (!Array.isArray(l)) return;
-      l.forEach((o, i) => {
-        if (typeof o === 'number' && day !== undefined) { const n = new Date(); put(new Date(n.getFullYear(), n.getMonth(), n.getDate() + day, Math.floor(i * 24 / l.length), (i * 24 / l.length % 1) * 60).getTime(), o); }
-        else if (o && typeof o === 'object') put(startOf(o), priceOf(o));
-      });
-    };
-    if (!a) return {};
-    list(a.raw_today, 0); list(a.raw_tomorrow, 1); list(a.today, 0); list(a.tomorrow, 1);
-    ['data', 'prices', 'prices_today', 'prices_tomorrow', 'forecast'].forEach((n) => list(a[n]));
-    const out = {};
-    Object.keys(sum).forEach((k) => { out[k] = sum[k] / cnt[k]; });
-    return out;
-  };
 
   class EnergyCockpitStatsCard extends HTMLElement {
     constructor() {
@@ -385,7 +367,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // grid_price_history (optional): frühere Preise. "until" ist JJJJ-MM-TT oder JJJJ-MM, sortiert gilt der erste passende Eintrag
       this._c._ph = lst(c.grid_price_history).filter((x) => x && x.until && typeof x.ct === 'number').map((x) => ({ until: String(x.until), eur: x.ct / 100 })).sort((a, b) => (a.until < b.until ? -1 : 1));
       // cost_rest (optional, #95): bei "Kosten pro Verbraucher" zusaetzlich "Nicht erfasst" = Hausverbrauch minus alle Verbraucher, je Stunde
-      if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, icon: 'mdi:help-circle-outline', color: '148,163,184' });
+      if (c.cost_rest === true && this._c._cc.length) this._c._cc.push({ _rest: true, name: typeof c.cost_rest_name === 'string' ? c.cost_rest_name.trim() : '', icon: 'mdi:help-circle-outline', color: '148,163,184' });
       // month_select (optional, #117): Monatsbalken antippen, dann zeigen die Geldkacheln diesen Monat
       this._c._msel = c.month_select === true;
       this._msel = null;
@@ -469,8 +451,11 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // Erst nach dem Einpassen pruefen, damit sich nichts aendert, wo sie heute passen. Reicht auch zu zweit nicht (Handy), dann untereinander
       const money = this._$('.money');
       if (money) money.classList.remove('two', 'one');
+      // money_columns (optional, #95): feste Spaltenzahl der Geldkacheln statt der automatischen Anordnung
+      const mcol = Math.round(Number(this._c.money_columns));
+      if (money) { const fix = mcol >= 1 && mcol <= 4; money.classList.toggle('mc', fix); money.style.gridTemplateColumns = fix ? `repeat(${mcol},minmax(0,1fr))` : ''; }
       this._fit();
-      for (const k of ['two', 'one']) {
+      for (const k of money && money.classList.contains('mc') ? [] : ['two', 'one']) {
         // Nur mit groesserer Schrift: in normaler Groesse bleibt alles wie bisher
         if (!this._bigText() || !money || !money.clientWidth || (money.scrollWidth <= money.clientWidth + 1 && !this._vOver())) break;
         money.classList.add(k);
@@ -564,7 +549,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         ${c._cc.length ? `<div class="panel cc" style="display:none">
           <div class="cc-head"><span class="lbl" style="--c:var(--imp)"><i></i>${T('st.cc.title')} · <span data-f="ccP" style="margin-left:4px"></span></span><span class="cc-sum" data-f="ccSum"></span></div>
           <div class="cc-grid">${c._cc.map((x, i) => `<div class="ccard" data-c="${i}" style="--c:${WD.rgb(x.color, '167,139,250')}">
-            <div class="cc-top"><span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:flash')}"></ha-icon></span><div class="cc-name"><b>${esc(x._rest ? T('st.cc.rest') : x.name || x.energy || x.grid || T('st.cc.group'))}</b><small>${T(x.grid ? 'st.cc.meas' : 'st.cc.est')}</small></div><span class="cc-live" data-f="ccL${i}"></span></div>
+            <div class="cc-top"><span class="ico"><ha-icon icon="${esc(x.icon || 'mdi:flash')}"></ha-icon></span><div class="cc-name"><b>${esc(x._rest ? x.name || T('st.cc.rest') : x.name || x.energy || x.grid || T('st.cc.group'))}</b><small>${T(x.grid ? 'st.cc.meas' : 'st.cc.est')}</small></div><span class="cc-live" data-f="ccL${i}"></span></div>
             <div class="cc-main"><div><div class="cc-val"><span class="num" data-t="ccC${i}">—</span><span class="unit">${cur()}</span></div><span class="cc-cap">${T('st.cc.cost')}</span></div><div class="cc-sav"><div class="cc-val s"><span class="num" data-t="ccS${i}">—</span><span class="unit">${cur()}</span></div><span class="cc-cap">${T('st.cc.saved')}</span></div></div>
             <div class="cc-bar">${['--imp', '--bat', '--pv'].map((s) => `<i style="--s:var(${s})"></i>`).join('')}</div>
             <div class="cc-leg" data-f="ccK${i}"></div>${x._parts ? `<div class="cc-parts" data-f="ccD${i}"></div>` : ''}
@@ -604,12 +589,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           ${c._lt ? '<div class="cover" data-f="cover"></div>' : ''}
         </div>
         <footer>
-          <div class="stat"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.solar')}</span><div class="sv"><span>${T('st.sum')}</span><b data-f="pvAll">—</b></div></div>
-          <div class="stat"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.record')} ${now.getFullYear()}</span><div class="sv"><span data-f="recD"></span><b data-f="rec">—</b></div></div>
-          ${c._chg.length && c._dis.length ? `<div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')}</span><div class="sv"><span>${T('st.eff')}</span><b data-f="eff">—</b></div></div>` : ''}
-          ${c._chg.length && c.battery_capacity_kwh ? `<div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.cycles')}</span><div class="sv"><span>${T('st.sum')}</span><b data-f="cyc">—</b></div></div>` : ''}
-          ${c.battery_temp ? `<div class="stat stat-temp"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')}</span><div class="sv"><span>${T('st.temp')}</span><b data-f="temp">—</b></div></div>` : ''}
-          ${c.battery_soh ? `<div class="stat"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')} (SOH)</span><div class="sv"><span>${T('st.soh')}</span><b data-f="soh">—</b></div></div>` : ''}
+          <div class="stat" style="--c:var(--pv)"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.solar')}</span><div class="sv"><span>${T('st.sum')}</span><b data-f="pvAll">—</b></div></div>
+          <div class="stat" style="--c:var(--pv)"><span class="lbl" style="--c:var(--pv)"><i></i>${T('st.record')} ${now.getFullYear()}</span><div class="sv"><span data-f="recD"></span><b data-f="rec">—</b></div></div>
+          ${c._chg.length && c._dis.length ? `<div class="stat" style="--c:var(--bat)"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')}</span><div class="sv"><span>${T('st.eff')}</span><b data-f="eff">—</b></div></div>` : ''}
+          ${c._chg.length && c.battery_capacity_kwh ? `<div class="stat" style="--c:var(--bat)"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.cycles')}</span><div class="sv"><span>${T('st.sum')}</span><b data-f="cyc">—</b></div></div>` : ''}
+          ${c.battery_temp ? `<div class="stat stat-temp" style="--c:var(--bat)"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')}</span><div class="sv"><span>${T('st.temp')}</span><b data-f="temp">—</b></div></div>` : ''}
+          ${c.battery_soh ? `<div class="stat" style="--c:var(--bat)"><span class="lbl" style="--c:var(--bat)"><i></i>${T('st.bat')} (SOH)</span><div class="sv"><span>${T('st.soh')}</span><b data-f="soh">—</b></div></div>` : ''}
         </footer>
         <div class="note" data-f="note"></div>
       </div></ha-card>`;
@@ -665,7 +650,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const priceId = pt.length ? VP : typeof c.grid_price === 'string' ? c.grid_price : null, nowEur = WD.price(h, c.grid_price, c.grid_price_ct, 0);
       // grid2_total (z. B. Niedertarif-Zaehler): Bezug zaehlt zum Netzbezug, bewertet mit grid2_price, sonst mit dem normalen Preis
       const price2 = WD.price(h, c.grid2_price, c.grid2_price_ct, nowEur);
-      const stat = (period, types, list, start, end) => h.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(c) });
+      const stat = (period, types, list, start, end) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(c) });
       const stamp = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
       const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
       // je Eintrag: Netz, Batterie, Solar (kWh), Kosten, gespart; bei Teilen (#42) je Teil dazu kWh, Kosten, gespart
@@ -696,9 +681,15 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
           const gc = GC && !c._ac && !chgListed && chg > 0 ? Math.min(chg, Math.max(0, imp - Math.max(0, home))) : 0;
           if (gc > 0) slots(t).forEach((s) => { s[GC][0] += gc; s[GC][3] += gc * pr; });
           let used = 0;
+          // #183: Je Stunde bekommen die Verbraucher zusammen höchstens so viel Batterie- und Solarstrom, wie das Haus hatte. Misst ein Zähler mehr als das Haus
+          // (eigener Wärmepumpenzähler, Sprung beim Einrichten), zählt der Überschuss als Netz statt als erfundener Batterie- oder Solarstrom
+          let batL = home > 0 ? home * b : 0, pvL = home > 0 ? Math.max(0, home * (1 - g - b)) : 0;
           c._cc.forEach((x, i) => {
             const en = x._rest ? Math.max(0, home - used) : x._parts ? x._parts.reduce((a2, q) => a2 + (v[q.entity] || 0), 0) : (v[x.energy] || 0);
-            const part = x.grid ? [v[x.grid] || 0, v[x.battery] || 0, v[x.pv] || 0] : [en * g, en * b, en * (1 - g - b)];
+            let part;
+            if (x.grid) part = [v[x.grid] || 0, v[x.battery] || 0, v[x.pv] || 0];
+            else { const wb = Math.min(en * b, batL), wp = Math.min(en * Math.max(0, 1 - g - b), pvL); part = [Math.max(0, en - wb - wp), wb, wp]; }
+            batL = Math.max(0, batL - part[1]); pvL = Math.max(0, pvL - part[2]);
             used += part[0] + part[1] + part[2];
             const line = [part[0], part[1], part[2], part[0] * pr, (part[1] + part[2]) * pr];
             if (x._parts) x._parts.forEach((q) => { const e1 = v[q.entity] || 0; line.push(e1, e1 * g * pr, e1 * (1 - g) * pr); });
@@ -730,7 +721,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       // hourly_pricing: Geldkacheln je Stunde. Bezug (ohne grid2) und selbst genutzter Solarstrom zum Preis der Stunde, Einspeisung zur Vergütung der Stunde.
       // n zählt die Stunden mit Preisstatistik, ohne sie bleibt die Karte bei der Rechnung je Monat. fn: Stunden mit Statistik der Vergütung
       const feedId = c._hp && typeof c.feed_in === 'string' && c.feed_in ? c.feed_in : null, feedNow = WD.price(h, c.feed_in, c.feed_in_ct, 0);
-      const hz = () => ({ imp: 0, cost: 0, self: 0, sav: 0, exp: 0, feed: 0, n: 0, fn: 0 });
+      const hz = () => ({ imp: 0, cost: 0, self: 0, sav: 0, exp: 0, feed: 0, n: 0, fn: 0, gc: 0 });
       const hMon = (o, t) => { const d = new Date(t), k = key(d.getFullYear(), d.getMonth()); return o[k] || (o[k] = hz()); };
       // Stunden mit Preiswechsel (z. B. Tarifwechsel um 23:30): Bezug und Einspeisung in 5-Minuten-Scheiben bewerten. Ergebnis je Stunde: pi, pf
       // (nach kWh gewichteter Preis), null ohne Bezug bzw. Einspeisung. Die Kurzzeitstatistik gibt es nur purge_keep_days lang (Standard 10 Tage),
@@ -774,6 +765,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const pr = rate(t, m), q = s5 && s5[t], pi = q && typeof q.pi === 'number' ? q.pi : pr, s = Math.max(0, x.pv - x.exp);
         if (!(q && typeof q.pf === 'number') && fm[t] === undefined) fb = true;
         const pf = q && typeof q.pf === 'number' ? q.pf : fm[t] !== undefined ? fm[t] : feedNow;
+        b.gc += c._ac ? 0 : Math.max(0, x.chg - s); // #163: Netzladung der Batterie je Stunde (Ladung, die der Solarüberschuss der Stunde nicht deckt)
         b.imp += x.imp0; b.cost += x.imp0 * pi; b.self += s; b.sav += s * pr; b.exp += x.exp; b.feed += x.exp * pf;
         if (m[t] !== undefined) b.n++;
         if (fm[t] !== undefined) b.fn++;
@@ -790,7 +782,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         const havePast = () => !!this._ccY && this._ccY.k === mk && same(this._ccY) && (!needHp || (!!this._hpOld && this._hpOld.y === y0.getFullYear() && same(this._hpOld)));
         // Laufender Zeitraum zuerst
         const day = zero(), week = zero(), month = zero(), wk = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 };
-        const hd = hz(), hw = hz(), hm = {};
+        const hd = hz(), hw = hz(), hm = {}, gcD = {};
         const sp = c._hp ? new Set() : null, m = await means(first, null, priceId, sp), fm = feedId ? await means(first, null, feedId, sp) : {}, s5 = sp ? await slice5(sp, m, fm) : {};
         const rows = await stat('hour', ['change'], ids, first);
         // baseload_avg_price: Grundlast läuft rund um die Uhr, dort gilt der einfache Mittelwert der Stundenpreise der letzten 7 Tage statt des Preises
@@ -818,11 +810,12 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         } else { this._glAvg = null; this._glMode = ''; }
         add(rows, m, (t) => [t >= m0 && month, t >= w0 && week, t >= d0 && day].filter(Boolean), (t, x) => {
           if (t >= w0) Object.keys(wk).forEach((n) => { wk[n] += x[n]; });
+          if (!c._ac && x.chg > 0) { const dk = dayKey(t); gcD[dk] = (gcD[dk] || 0) + Math.max(0, x.chg - Math.max(0, x.pv - x.exp)); } else if (!c._ac) { const dk = dayKey(t); if (gcD[dk] === undefined) gcD[dk] = 0; }
           if (c._hp) { if (t >= m0) hAdd(hMon(hm, t), t, x, m, fm, s5); if (t >= w0) hAdd(hw, t, x, m, fm, s5); if (t >= d0) hAdd(hd, t, x, m, fm, s5); }
         });
         const finish = () => {
           const have = havePast();
-          this._ccW = wk;
+          this._ccW = wk; this._gcD = gcD;
           this._noPast = !have;
           this._hpV = c._hp ? { day: hd, week: hw, mon: Object.assign({}, have && this._hpOld ? this._hpOld.h : {}, have ? this._ccY.h : {}, hm) } : null;
           if (this._hpV) this._hpV.any = hd.n > 0 || hw.n > 0 || Object.keys(this._hpV.mon).some((k) => this._hpV.mon[k].n > 0);
@@ -882,7 +875,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       const now = new Date(), y0 = new Date(now.getFullYear(), 0, 1), m0 = new Date(now.getFullYear(), now.getMonth(), 1), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const w0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - (d0.getDay() + 6) % 7), first = w0 < m0 ? w0 : m0;
       const ids = [c.pv_total, c.grid_import_total, c.grid_export_total, c._g2].filter(Boolean);
-      const stat = (types, list, start, end) => h.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: 'hour', statistic_ids: list, types, ...WD.statUnits(c) });
+      const stat = (types, list, start, end) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: 'hour', statistic_ids: list, types, ...WD.statUnits(c) });
       const stamp = (r) => (typeof r.start === 'number' ? r.start : Date.parse(r.start));
       const zero = () => ({ imp: 0, g: 0, a: 0, fk: 0, f: 0, n: 0 });
       const load = async (start, end, each) => {
@@ -1124,7 +1117,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         }
         // Zuerst nur diesen und den letzten Monat. Alles davor kommt danach im Hintergrund oder aus dem Speicher (#95)
         const from = new Date(now.getFullYear(), now.getMonth() - 1, 1), y1 = new Date(now.getFullYear(), 0, 1), dayFrom = from > y1 ? from : y1;
-        const stat = (period, start, list, types, end) => h.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(c) });
+        const stat = (period, start, list, types, end) => WD.statCall(h, c, { type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(c) });
         const dayIds = [...new Set([...recIds, c.grid_import_total].filter(Boolean))];
         const hKey = CACHE + hashOf(this._raw) + ':hist';
         const kept = this._histData || keepGet(store, hKey);
@@ -1574,17 +1567,17 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // #66: Zeilen wie die Fußzeile, Text links, Wert rechts
         const kv = (l, v) => `<div class="kv"><span>${l}</span><b>${v}</b></div>`;
         // Mit Stundenwerten die selbst genutzten kWh, auf denen die Ersparnis beruht: Einspeisung aus der Batterie außerhalb der Solarstunden zieht dann nichts ab
-        this._f('pvsavSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.self'), this._fk(hr ? hr.self : self) + ' kWh')); // #72: auch die Erzeugung
+        this._f('pvsavSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.selfq'), this._fk(hr ? hr.self : self) + ' kWh')); // #72: auch die Erzeugung
         this._f('feedSub', kv(T('st.r.fed'), this._fk(p.exp) + ' kWh'));
         this._count('selfc', p.pv > 0 ? Math.max(0, Math.min(1, 1 - p.exp / p.pv)) * 100 : null, this._dec.q || 0);
-        this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.self'), this._fk(self) + ' kWh'));
+        this._f('selfcSub', kv(T('st.r.pv'), this._fk(p.pv) + ' kWh') + kv(T('st.r.selfq'), this._fk(self) + ' kWh'));
         this._f('costSub', kv(T('st.r.drawn'), this._fk(impT) + ' kWh') + (g2 > 0 && price2 > 0 ? kv(T('st.g2of', { n: esc(c._g2n || T('st.g2name')) }), fEur(g2 * price2) + ' ' + CUR) : '') + (baseFee > 0 ? kv(T('st.basefee'), fEur(baseFee) + ' ' + CUR) : ''));
         this._f('autSub', kv(T('st.r.selfq'), p.pv > 0 ? this._fp(1 - p.exp / p.pv) : '—') + kv(T('st.r.cons'), this._fk(cons) + ' kWh'));
         // #128: Donut. Solar = Verbrauch ohne Netz und Batterie (direkt genutzt, mit pv_ac ebenso). Euro: Netz zu seinen Kosten ohne Grundgebühr, Solar und Batterie teilen die Solar-Ersparnis nach kWh
         if (c._dn) {
-          const dis = Math.max(0, p.dis || 0), sol = Math.max(0, cons - impT - dis), sb = sol + dis;
+          const gcP = this._gcPeriod(p), sp = WD.sourceSplit(gcP === null ? p : Object.assign({}, p, { gc: gcP }), cons, c._ac, g2), dis = sp.dis, sol = sp.sol, sb = sol + dis;
           dnOk = this._renderDn([
-            { k: 'st.dn.grid', c: '--imp', v: Math.max(0, impT), eur: impEur + g2 * price2, cap: 'st.dn.cost' },
+            { k: 'st.dn.grid', c: '--imp', v: sp.grid, eur: impEur + g2 * price2, cap: 'st.dn.cost' },
             { k: 'st.dn.pv', c: '--pv', v: sol, eur: sb > 0 ? savEur * sol / sb : 0, cap: 'st.dn.saved' },
             { k: 'st.dn.bat', c: '--bat', v: dis, eur: sb > 0 ? savEur * dis / sb : 0, cap: 'st.dn.saved' },
           ].filter((s) => s.k !== 'st.dn.bat' || c._chg.length || c._dis.length), p.label, !!hr || price > 0);
@@ -1725,7 +1718,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       await Promise.all(jobs);
     }
     _stat(period, types, list, start, end) {
-      return this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(this._c) });
+      return WD.statCall(this._hass, this._c, { type: 'recorder/statistics_during_period', start_time: start.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period, statistic_ids: list, types, ...WD.statUnits(this._c) });
     }
     _srcIds() { const c = this._c; return [...new Set([c.pv_total, c.grid_import_total, c.grid_export_total, c._g2].concat(c._chg, c._dis).filter(Boolean))]; }
     // Zeilen je Stunde (hr) oder Tag, nach Kalender-Schlüssel statt Millisekunden (robust bei Zeitumstellung)
@@ -1742,15 +1735,25 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       }));
       return out;
     }
+    // Netzladung der Batterie eines Zeitraums, Stunde für Stunde gerechnet (#163). null: keine Stundenwerte, dann rechnet sourceSplit aus den Summen
+    _gcPeriod(p) {
+      const V = this._hpV;
+      if (!V || this._c._ac) return null;
+      if (!p.ks) { const b = this._period === 'day' ? V.day : this._period === 'week' ? V.week : null; return b && typeof b.gc === 'number' ? b.gc : null; }
+      let g = 0;
+      for (let i = 0; i < p.ks.length; i++) { const b = V.mon[p.ks[i]]; if (!b || typeof b.gc !== 'number') return null; g += b.gc; }
+      return g;
+    }
     // Netz, Solar (direkt genutzt), Batterie wie beim Donut
     _split(o) {
-      const cons = this._c._ac ? o.pv + o.imp - o.exp : o.pv + o.imp - o.exp - o.chg + o.dis, dis = Math.max(0, o.dis), imp = Math.max(0, o.imp);
-      return [imp, Math.max(0, cons - imp - dis), dis];
+      const cons = this._c._ac ? o.pv + o.imp - o.exp : o.pv + o.imp - o.exp - o.chg + o.dis, s = WD.sourceSplit(o, cons, this._c._ac, 0);
+      return [s.grid, s.sol, s.dis];
     }
     // Balken je Reiter: Heute 24 Stunden, Woche 7 Tage, Monat seine Tage, Jahr 12 Monate, Gesamt die Jahre. null: Daten fehlen noch
     _srcBuckets() {
       const c = this._c, M = this._m, P = this._period, now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate();
-      const from = (rows, ks) => ks.map((x) => ({ l: x.l, t: x.t, cur: x.cur, o: rows[x.k] || null, v: rows[x.k] ? this._split(rows[x.k]) : null }));
+      // gcOf: Netzladung je Tag aus den Stundenwerten (#163), sonst rechnet _split aus dem Tageswert
+      const from = (rows, ks, gcOf) => ks.map((x) => { const r = rows[x.k], g = r && gcOf ? gcOf(x.k) : undefined, o = r ? (typeof g === 'number' ? Object.assign({}, r, { gc: g }) : r) : null; return { l: x.l, t: x.t, cur: x.cur, o, v: o ? this._split(o) : null }; });
       if (P === 'day') {
         if (!this._srcH) return null;
         return { u: 'h', b: from(this._srcH, Array.from({ length: 24 }, (_, i) => { const d = new Date(y, mo, dd, i); return { k: hourKey(d.getTime()), l: i % 6 === 0 ? i : '', t: `${String(i).padStart(2, '0')}:00`, cur: i === now.getHours() }; })) };
@@ -1758,17 +1761,18 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (P === 'week') {
         if (!this._srcD) return null;
         const w = dd - (now.getDay() + 6) % 7;
-        return { u: 'd', b: from(this._srcD, Array.from({ length: 7 }, (_, i) => { const d = new Date(y, mo, w + i), wd = d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2); return { k: dayKey(d.getTime()), l: wd, t: d.toLocaleDateString(WD.state.loc, { weekday: 'long', day: 'numeric', month: 'numeric' }), cur: i === (now.getDay() + 6) % 7 }; })) };
+        return { u: 'd', b: from(this._srcD, Array.from({ length: 7 }, (_, i) => { const d = new Date(y, mo, w + i), wd = d.toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace('.', '').slice(0, 2); return { k: dayKey(d.getTime()), l: wd, t: d.toLocaleDateString(WD.state.loc, { weekday: 'long', day: 'numeric', month: 'numeric' }), cur: i === (now.getDay() + 6) % 7 }; }), (k) => (this._gcD || {})[k]) };
       }
       if (P === 'month') {
         const s = this._msel, sy = s ? s.y : y, sm = s ? s.i : mo, isNow = sy === y && sm === mo, mk = key(sy, sm);
         let rows = isNow ? this._srcD : (this._srcMon || {})[mk];
         if (!rows) { if (!isNow) this._loadMon(sy, sm); return null; }
         const n = new Date(sy, sm + 1, 0).getDate();
-        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), cur: isNow && i + 1 === dd }; })) };
+        return { u: 'd', b: from(rows, Array.from({ length: n }, (_, i) => { const d = new Date(sy, sm, i + 1); return { k: dayKey(d.getTime()), l: i === 0 || (i + 1) % 5 === 0 ? i + 1 : '', t: d.toLocaleDateString(WD.state.loc, { day: 'numeric', month: 'long' }), cur: isNow && i + 1 === dd }; }), isNow ? (k) => (this._gcD || {})[k] : null) };
       }
       if (!M) return null;
-      const mon = (k) => (M.pv[k] === undefined && M.imp[k] === undefined ? null : { pv: M.pv[k] || 0, imp: (M.imp[k] || 0) + ((M.g2 || {})[k] || 0), exp: M.exp[k] || 0, chg: M.chg[k] || 0, dis: M.dis[k] || 0 });
+      const hv = this._hpV && !c._ac ? this._hpV.mon : null;
+      const mon = (k) => (M.pv[k] === undefined && M.imp[k] === undefined ? null : Object.assign({ pv: M.pv[k] || 0, imp: (M.imp[k] || 0) + ((M.g2 || {})[k] || 0), exp: M.exp[k] || 0, chg: M.chg[k] || 0, dis: M.dis[k] || 0 }, hv && hv[k] && typeof hv[k].gc === 'number' ? { gc: hv[k].gc } : {}));
       if (P === 'year') {
         const cy = c._lt ? this._years().cur : y;
         return { u: 'm', b: Array.from({ length: 12 }, (_, i) => { const o = mon(key(cy, i)); return { l: MON[i], t: `${MONL[i]} ${cy}`, cur: cy === y && i === mo, o, v: o ? this._split(o) : null }; }) };
@@ -1776,7 +1780,7 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (P === 'all') {
         const yrs = {};
         Object.keys(M.imp).concat(Object.keys(M.pv)).forEach((k) => { const o = mon(k); if (!o || yrs[k.slice(0, 4)] && yrs[k.slice(0, 4)][k]) return; (yrs[k.slice(0, 4)] = yrs[k.slice(0, 4)] || {})[k] = o; });
-        return { u: 'y', b: Object.keys(yrs).sort().map((yy) => { const t = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 }; Object.values(yrs[yy]).forEach((o) => Object.keys(t).forEach((n) => { t[n] += o[n]; })); return { l: yy, t: yy, cur: +yy === y, o: t, v: this._split(t) }; }) };
+        return { u: 'y', b: Object.keys(yrs).sort().map((yy) => { const t = { pv: 0, imp: 0, exp: 0, chg: 0, dis: 0 }, ms = Object.values(yrs[yy]); ms.forEach((o) => Object.keys(t).forEach((n) => { t[n] += o[n]; })); if (ms.every((o) => typeof o.gc === 'number')) t.gc = ms.reduce((a, o) => a + o.gc, 0); return { l: yy, t: yy, cur: +yy === y, o: t, v: this._split(t) }; }) };
       }
       return null;
     }
@@ -1811,36 +1815,10 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
     }
     // Preis je Stunde: abgeschlossene Stunden aus der Statistik, die laufende aus dem Sensor, kommende aus der Vorschau des Sensors (Nord Pool, EPEX Spot, Tibber u. a.)
     _renderPC() {
-      const c = this._c, h = this._hass, st = h && h.states && h.states[c._pc];
-      if (!st) return false;
-      const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
-      const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new Date(y, mo, dd, now.getHours()).getTime());
-      const fc = priceForecast(st.attributes), vals = {};
-      Object.keys(fc).forEach((k) => { vals[k] = { v: fc[k] * f, fc: true }; });
-      Object.keys(this._pcM || {}).forEach((k) => { vals[k] = { v: this._pcM[k] * f }; });
-      const live = parseFloat(String(st.state).replace(',', '.'));
-      if (isFinite(live)) vals[cur] = { v: live * f };
-      const hours = [];
-      for (let d = 0; d < 2; d++) for (let i = 0; i < 24; i++) { const t = new Date(y, mo, dd + d, i), k = hourKey(t.getTime()); hours.push({ k, d, i, x: vals[k] }); }
-      // Morgen nur, wenn die Vorschau ihn hat
-      const list = hours.filter((x) => x.d === 0 || hours.some((z) => z.d === 1 && z.x));
-      const have = list.filter((x) => x.x);
-      if (have.length < 3) return false;
-      const vs = have.map((x) => x.x.v), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo;
-      // Fester Preis ohne Vorschau: nichts zu zeigen
-      if (span < 0.0005 && !Object.keys(fc).length) return false;
-      const ct = (v) => nf(v * 100, 1);
-      const bars = list.map((x) => {
-        if (!x.x) return `<div class="pb${x.d && !x.i ? ' sep' : ''}" style="--c:var(--ov);height:2%;opacity:.15"></div>`;
-        const q = span > 0 ? (x.x.v - lo) / span : 0.5, col = q < 1 / 3 ? '--exp' : q < 2 / 3 ? '--pv' : '--imp';
-        const tip = `${x.d ? T('st.pc.tomorrow') : T('st.pc.today')} ${String(x.i).padStart(2, '0')}:00 · ${ct(x.x.v)} ct/kWh`;
-        return `<div class="pb${x.k < cur ? ' past' : ''}${x.k === cur ? ' cur' : ''}${x.d && !x.i ? ' sep' : ''}" style="--c:var(${col});height:${(18 + 82 * Math.max(0, Math.min(1, q))).toFixed(1)}%" title="${esc(tip)}"></div>`;
-      }).join('');
-      // morgen 6 Uhr ohne Zahl, sonst stößt sie auf dem Handy an „morgen“
-      const lab = list.map((x) => `<span${x.d && !x.i ? ' class="sep"' : ''}>${x.i % 6 === 0 && !(x.d && x.i === 6) ? (x.d && !x.i ? T('st.pc.tomorrow') : x.i) : ''}</span>`).join('');
-      const avg = vs.reduce((a, v) => a + v, 0) / vs.length, nowV = vals[cur];
-      this._f('pcH', `<span>${T('st.pc.title')} · ${T('st.pc.today')}${list.length > 24 ? ' + ' + T('st.pc.tomorrow') : ''}</span><span>${nowV ? `${T('st.pc.now')} <b>${ct(nowV.v)}</b> · ` : ''}Ø <b>${ct(avg)}</b> · ${T('st.pc.min')} <b>${ct(lo)}</b> · ${T('st.pc.max')} <b>${ct(hi)}</b> ct</span>`);
-      this._f('pcB', `<div class="pc-bars" role="img" aria-label="${esc(T('st.pc.title'))}">${bars}</div><div class="pc-lab">${lab}</div>`);
+      const r = WD.priceStrip(this._hass, this._c._pc, this._pcM);
+      if (!r) return false;
+      this._f('pcH', r.head);
+      this._f('pcB', r.body);
       return true;
     }
 
@@ -1850,6 +1828,13 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
       if (!el) return false;
       const tot = seg.reduce((a, s) => a + (s.v > 0 ? s.v : 0), 0);
       if (!(tot > 0)) return false;
+      // #95 (PV-Joe): Zahl auf dem Segment schwarz oder weiß, je nachdem wie hell die (auch eigene) Farbe ist
+      const cs = getComputedStyle(el), ink = (v) => {
+        const m = String(cs.getPropertyValue(v)).match(/(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/);
+        if (!m) return '#fff';
+        const l = (x) => { x = +x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * l(m[1]) + 0.7152 * l(m[2]) + 0.0722 * l(m[3]) > 0.33 ? '#0b1020' : '#fff';
+      };
       const R = 46, C = 2 * Math.PI * R, n = seg.filter((s) => s.v > 0).length, gap = n > 1 ? 1.2 : 0;
       let off = 0, arcs = '', pcs = '';
       seg.forEach((s) => {
@@ -1858,14 +1843,19 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gri
         // #128 (PV-Joe): abgerundete Enden wie beim Verbrauchs-Ring im Energiefluss. Die Rundung ragt je Seite einen halben Strich über
         // das Ende der Linie hinaus, darum die Linie um die Strichbreite kürzen. Ein einziges Segment bleibt ein voller Ring. Ein Segment,
         // das für zwei runde Enden zu kurz ist, bleibt eckig, sonst wäre es breiter als sein Anteil
-        const W = 18, GV = 3, round = n > 1 && len >= W + GV + 3;
+        const W = 14, GV = 3, round = n > 1 && len >= W + GV + 3;
         const d = round ? len - GV - W : Math.max(0, len - gap), st = round ? off + GV / 2 + W / 2 : off;
         arcs += `<circle r="${R}" cx="60" cy="60" fill="none" stroke="rgb(var(${s.c}))" stroke-width="${W}"${round ? ' stroke-linecap="round"' : ''} stroke-dasharray="${d.toFixed(2)} ${(C - d).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
         // Anteil auf dem Segment, nur wenn es breit genug ist
-        if (f >= 0.08) { const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2; pcs += `<text class="pc" x="${(60 + R * Math.cos(a)).toFixed(1)}" y="${(60 + R * Math.sin(a)).toFixed(1)}">${Math.round(f * 100)}%</text>`; }
+        // #95 (PV-Joe): Text entlang des Rings gedreht, damit er nicht an den Rand stößt; unten nicht auf dem Kopf
+        if (f >= 0.08) {
+          const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2, x = 60 + R * Math.cos(a), y = 60 + R * Math.sin(a);
+          let deg = a * 180 / Math.PI + 90; if (deg > 90 && deg < 270) deg -= 180;
+          pcs += `<text class="pc" fill="${ink(s.c)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})">${Math.round(f * 100)}%</text>`;
+        }
         off += len;
       });
-      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="18"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
+      const svg = `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(T('st.dn.title'))}"><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(var(--ov),.06)" stroke-width="14"></circle>${arcs}${pcs}<text class="tt" x="60" y="62">${this._fk(tot)}</text><text class="tu" x="60" y="74">kWh</text></svg>`;
       const rows = seg.map((s) => `<div style="--c:var(${s.c})"><i></i><span>${T(s.k)}</span><b>${this._fk(Math.max(0, s.v))} kWh</b><em>${this._fp(Math.max(0, s.v) / tot)}</em>${money ? `<b>${fEur(s.eur || 0)} ${cur()}<small>${T(s.cap)}</small></b>` : ''}</div>`).join('');
       this._f('dnP', esc(label || ''));
       this._f('dnB', svg + `<div class="dn-leg${money ? '' : ' nm'}">${rows}</div>`);

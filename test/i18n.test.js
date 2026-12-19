@@ -84,6 +84,43 @@ test('meter comparison uses matching house intervals and accepts meters added la
   assert.equal(+c._comparison.start, day(3));
 });
 
+test('historical device navigation respects the shared meter start and period end', async () => {
+  const Card = elements.get('energy-cockpit-devices-card');
+  const card = new Card();
+  const year = new WD.Date().getFullYear() - 1;
+  const day = (year, month, date) => +new WD.Date(year, month, date);
+  const start = day(year, 9, 18);
+  const end = day(year + 1, 0, 1);
+  card.__per = 'year';
+  card.__off = -1;
+  card._render = () => {};
+  card._c = {
+    period_nav: true,
+    comparison_start: year + '-10-18',
+    house_energy_total: 'house',
+    rooms: [{ devices: [{ energy: 'device' }] }],
+  };
+  let queries = 0;
+  const row = (start, change) => ({ start, change });
+  card._hass = { callWS: async (query) => {
+    queries++;
+    assert.equal(Date.parse(query.end_time), end);
+    return {
+      house: [row(start - 864e5, 50), row(start, 10), row(end, 30)],
+      device: [row(start - 864e5, 40), row(start, 4), row(end, 20)],
+    };
+  } };
+  await card._loadEnergy();
+  assert.equal(+card._comparison.start, start);
+  assert.equal(card._comparison.energy, 4);
+  assert.equal(card._home, 10);
+  card.__off = -2;
+  await card._loadEnergy();
+  assert.equal(queries, 1);
+  assert.equal(card._comparison.measured, 0);
+  assert.equal(card._home, null);
+});
+
 test('upstream statistics calendar keeps Berlin month and DST boundaries', () => {
   WD.setLocale({ config: { time_zone: 'Asia/Baghdad' } });
   const midnight = (month, day) => new WD.ZDate(2026, month, day);

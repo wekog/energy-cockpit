@@ -1,4 +1,6 @@
 > **Fork wekog:** feste deutsche Zeit (`Europe/Berlin`) und zusätzliche, konfigurierbare Ferraris-Bilanz. Installation und Berechnung: [Fork-Dokumentation](docs/FORK.md). Die folgenden Originalhinweise und Verknüpfungen beziehen sich teilweise auf das Upstream-Projekt.
+>
+> **Support für diesen Fork:** [Fehler und Fragen bei wekog melden](https://github.com/wekog/energy-cockpit/issues). Die Marketplace-/HACS-Links und das Versionsbadge unten gehören zum [Originalprojekt](https://github.com/msucimaker3112/energy-cockpit).
 
 <div align="center">
 

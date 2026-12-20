@@ -8,7 +8,7 @@ Konventionen: `entity` = Sensor-ID (z. B. `sensor.pv_leistung`). Leistung in W, 
 
 ---
 
-## Energiefluss: `custom:energy-cockpit-flow-card`
+## Energiefluss: `custom:energy-cockpit-wekog-flow-card`
 
 Mindestens `pv` **oder** `grid` ist nötig.
 
@@ -138,7 +138,7 @@ Die Einstellung gilt für alle Speicher ohne `behind_meter`. Ein weiterer Speich
 **Wofür:** Bei Balkonkraftwerken mit Speicher (zum Beispiel Marstek B2500 oder Anker Solarbank) hängen die Solarmodule direkt am Speicher. Der Solarstrom geht immer zuerst durch den Speicher und von dort ins Haus, auch wenn er voll ist (Durchleitung). Mit `pv_to_battery: direkt` zeichnet die Karte den Weg **Solar → Speicher → Haus**. Ohne die Option bleibt alles wie bisher.
 
 ```yaml
-type: custom:energy-cockpit-flow-card
+type: custom:energy-cockpit-wekog-flow-card
 pv_to_battery: direkt
 pv:
   entity: sensor.speicher_solar_eingang      # Leistung der Module am Speicher
@@ -540,7 +540,7 @@ colors:
 ```
 
 ```yaml
-type: custom:energy-cockpit-stats-card
+type: custom:energy-cockpit-wekog-stats-card
 theme: hell
 colors:
   pv: "#b7791f"
@@ -675,10 +675,10 @@ waste:
 
 ---
 
-## Geräte & Verbrauch: `custom:energy-cockpit-devices-card`
+## Geräte & Verbrauch: `custom:energy-cockpit-wekog-devices-card`
 
 ```yaml
-type: custom:energy-cockpit-devices-card
+type: custom:energy-cockpit-wekog-devices-card
 title: Geräte & Verbrauch
 home: sensor.hausverbrauch
 grid_price: input_number.strompreis
@@ -741,10 +741,10 @@ extra_consumers:
 
 ---
 
-## Statistik: `custom:energy-cockpit-stats-card`
+## Statistik: `custom:energy-cockpit-wekog-stats-card`
 
 ```yaml
-type: custom:energy-cockpit-stats-card
+type: custom:energy-cockpit-wekog-stats-card
 title: Statistik
 pv_total: sensor.pv_gesamt_kwh
 grid_import_total: sensor.netzbezug_gesamt_kwh
@@ -998,7 +998,7 @@ battery_efficiency: 90          # optional: Zahl in Prozent oder ein Sensor/Helf
 Mit `donut: true` zeigt die Statistik unter den Geldkacheln einen Donut: **woher der Verbrauch im gewählten Zeitraum kam** (Heute, Woche, Monat, Jahr, Gesamt, wie die Reiter oben).
 
 ```yaml
-type: custom:energy-cockpit-stats-card
+type: custom:energy-cockpit-wekog-stats-card
 donut: true
 ```
 
@@ -1049,12 +1049,12 @@ pv_history_name: AC-Abgabe               # Bezeichnung in der Legende, sonst "Hi
 
 ---
 
-## Raum-Abrechnung: `custom:energy-cockpit-room-card`
+## Raum-Abrechnung: `custom:energy-cockpit-wekog-room-card`
 
 Zeigt Verbrauch und Kosten eines Raums für **Woche, Monat, Jahr und Vorjahr**, getrennt nach **Bereichen** (jeder Zähler kann beliebig viele Geräte versorgen) und nach **Herkunft der Energie (Netz, Batterie, PV)**, mit Tagesbalken, Tabellen und CSV-Export. Gedacht für die Abrechnung der Strommiete eines vermieteten oder getrennt zu bewertenden Raums.
 
 ```yaml
-type: custom:energy-cockpit-room-card
+type: custom:energy-cockpit-wekog-room-card
 title: Büro Keller
 subtitle: Strommiete
 image: /local/logo.png                 # optional, Bild-URL oder Data-URI
@@ -1135,7 +1135,7 @@ Unterhalb der Tabelle zeigt die Karte zum Vergleich immer auch den Betrag für "
 Statt Kacheln und Ring zeigt die Karte Haus, Solar, Netz und Speicher als kleine 3D-Objekte. Alle Zahlen, Kacheln, Gruppen und Einstellungen bleiben, nur die Darstellung ändert sich. Ohne `style` (oder mit `flach`) ändert sich nichts.
 
 ```yaml
-type: custom:energy-cockpit-flow-card
+type: custom:energy-cockpit-wekog-flow-card
 style: 3d
 house_style: sattel   # oder flach (Flachdach)
 roof_color: anthrazit # optional: rot (Standard), anthrazit, schwarz, grau, braun, gruen, blau oder "#hex"
@@ -1208,7 +1208,7 @@ home_icon_color: autarkie
 Eine Karte, zwei Ansichten: Mit `compact: auto` zeigt die Energiefluss-Karte auf dem Handy eine kompakte Übersicht und auf Tablet und PC weiter alle Details. Du brauchst dafür kein zweites Dashboard.
 
 ```yaml
-type: custom:energy-cockpit-flow-card
+type: custom:energy-cockpit-wekog-flow-card
 compact: auto    # nur auf schmalen Bildschirmen (unter 600 px), z. B. iPhone
 # compact: true  # Kurzansicht überall
 ```
@@ -1222,7 +1222,7 @@ compact: auto    # nur auf schmalen Bildschirmen (unter 600 px), z. B. iPhone
 Die ausführliche Ansicht braucht viel Höhe. Mit großer Schrift wird sie auf einem Tablet höher als der Bildschirm. `compact: info` nimmt die flache Anordnung der Kurzansicht, behält aber alle Zeilen in den Kacheln:
 
 ```yaml
-type: custom:energy-cockpit-flow-card
+type: custom:energy-cockpit-wekog-flow-card
 compact: info
 label_size: 1.5
 ```
@@ -1247,7 +1247,7 @@ Mit vielen Verbrauchern laufen die einzelnen Linien eng nebeneinander und teils 
 | ![Eine Linie je Gruppe](img/sammel-vorher.png) | ![Eine Sammel-Linie](img/sammel-breit.png) |
 
 ```yaml
-type: custom:energy-cockpit-flow-card
+type: custom:energy-cockpit-wekog-flow-card
 groups_lines: sammel
 ```
 

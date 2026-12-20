@@ -14,7 +14,7 @@
     'charge_today', 'discharge_today', 'home_power', 'pv_lifetime', 'grid2_total', 'grid2_price'];
 
   // c (optional): aktuelle Konfiguration. Felder, die nur mit einer anderen Einstellung gelten, erscheinen erst dann (baseload_import_entity nur bei import)
-  WD.statsForm = (c) => ({
+  ECW_WD.statsForm = (c) => ({
     dynamic: true,
     schema: [
       { name: 'title', selector: { text: {} } },
@@ -57,8 +57,8 @@
       { name: 'price_chart', selector: { boolean: {} } },
       { name: 'pv_history', selector: { text: {} } }, { name: 'pv_history_until', selector: { text: {} } }, { name: 'pv_history_name', selector: { text: {} } },
       { name: 'fit_screen', default: true, selector: { boolean: {} } },
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
-      { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
+      { name: 'theme', selector: { select: { mode: 'dropdown', options: ECW_WD.THEME_OPTIONS } } },
+      { name: 'language', selector: { select: { mode: 'dropdown', options: ECW_WD.LANG_OPTIONS } } },
       { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } },
       { name: 'nav_path', selector: { text: {} } }, { name: 'nav_label', selector: { text: {} } },
       { type: 'expandable', name: 'colors', title: 'Farben (z. B. #22c55e)', schema: [txt('pv'), txt('grid_import'), txt('grid_export'), txt('battery'), txt('battery_charge'), txt('home')] },
@@ -180,7 +180,7 @@
     ] },
     { short: 'Aussehen', title: 'Farbschema', text: 'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.', fields: [
       { path: 'theme', label: 'Farbschema', kind: 'theme' },
-      { path: 'language', label: 'Sprache der Karte', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch oder Niederländisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Deutsch, wenn Home Assistant auf Englisch läuft. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
+      { path: 'language', label: 'Sprache der Karte', kind: 'choice', options: ECW_WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch oder Niederländisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Deutsch, wenn Home Assistant auf Englisch läuft. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
       { path: 'text_size', label: 'Textgröße', kind: 'choice', options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }], help: 'Groß und Sehr groß vergrößern die kleinen Texte (Beschriftungen, Zeilen unter den Werten, Fußzeile). Doppelt und Dreifach vergrößern auch die großen Werte.' },
     ] },
     { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert. Mit "Fertig" siehst du alle Felder.', summary: (c) => [
@@ -194,9 +194,9 @@
     ] },
   ];
 
-  WD.defineEditor('energy-cockpit-stats-card-editor', {
+  ECW_WD.defineEditor('energy-cockpit-wekog-stats-card-editor', {
     needsSetup: (c) => !c.pv_total || !c.grid_import_total,
     steps,
-    form: (c) => WD.statsForm(c),
+    form: (c) => ECW_WD.statsForm(c),
   });
 })();

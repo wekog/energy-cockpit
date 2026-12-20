@@ -2,7 +2,7 @@
 <title>energy-cockpit Zusatzwerte und Alarm Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft extra (frei wählbare Zusatzwerte) und alarm an pv, pv2, grid und Speicher. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&alarm=fault, &kurz=1) */
 const S=(v,u,n)=>({state:String(v),attributes:Object.assign({unit_of_measurement:u||''},n?{friendly_name:n}:{}),last_updated:'x'});
@@ -10,7 +10,7 @@ const hassFor=(o)=>({states:Object.assign({'sensor.pv':S(2600,'W'),'sensor.grid'
   'sensor.u':S(231.4,'V','WR Spannung'),'sensor.i':S(4.37,'A'),'sensor.t':S(45.2,'°C'),'sensor.v':S(12,'W'),'sensor.text':S('MPPT'),'sensor.gone':S('unavailable'),
   'sensor.al':S('ok'),'binary_sensor.al':S('off'),'sensor.hz':S(50.02,'Hz'),'sensor.bt':S(31.5,'°C')},o||{}),language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})});
 const base=()=>({pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10},style:'3d'});
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const qa=(e,s)=>[...e.shadowRoot.querySelectorAll(s)];

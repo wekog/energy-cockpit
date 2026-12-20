@@ -2,7 +2,7 @@
 <title>energy-cockpit Takt und Hochzählen Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 /* Prüft: höchstens ein Durchlauf je Sekunde, nur große Sprünge zählen hoch. Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
@@ -13,7 +13,7 @@ const lines=[];let fail=0;
 const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
 async function run(){
   const host=document.getElementById('host');
-  const e=document.createElement('energy-cockpit-flow-card');e.setConfig(cfg);host.appendChild(e);
+  const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(cfg);host.appendChild(e);
   const num=()=>e.shadowRoot.querySelector('[data-k="pv"] .num').textContent;
   let calls=0;const orig=e._update;e._update=function(){calls++;return orig.apply(this,arguments);};
   e.hass=hassFor(500);await wait(0);

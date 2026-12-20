@@ -1,6 +1,6 @@
 /* Finnische Übersetzungen für Kartentexte während der Laufzeit. Beitrag von omcberry, Issue #30.
    Fehlende Texte zeigen Deutsch. Fehlende Schlüssel auflisten: npm run missing -- fi */
-WD.addTranslations('fi', {
+ECW_WD.addTranslations('fi', {
   'dev.title': "Laitteet ja kulutus",
   'dev.room': "Huone",
   'dev.err': "rooms puuttuu: määritä vähintään yksi huone",
@@ -389,7 +389,7 @@ WD.addTranslations('fi', {
   'room.mix_tip_missing': "Suositukseen tarvitaan vielä useamman päivän tiedot.",
   'room.and_cost': " ja {amount} {cur}",
 });
-WD.addTranslations('fi', {
+ECW_WD.addTranslations('fi', {
   "why.aria.pv": "Miksi aurinko tuottaa juuri nyt näin paljon?",
   "why.aria.bat": "Mitä akku tekee juuri nyt?",
   "why.pv.t": "Aurinko tuottaa juuri nyt {w}",
@@ -416,13 +416,13 @@ WD.addTranslations('fi', {
   "why.bt.row.pv": "aurinkosähköstä",
   "why.bt.row.grid": "verkosta",
 });
-WD.addTranslations('fi', {
+ECW_WD.addTranslations('fi', {
   "bat.selfuse": "Oma kulutus",
 });
-WD.addTranslations('fi', {
+ECW_WD.addTranslations('fi', {
   "bat.gridchg": "Lataus verkosta",
 });
-WD.addTranslations('fi', {
+ECW_WD.addTranslations('fi', {
   "st.eta.d": "maksettu takaisin noin vuonna <b>{yr}</b>",
   "bat.io.pv": "Aurinko sisään <b>{in}</b> · ulos <b>{out}</b>",
   "st.cc.title": "Kustannus kuluttajaa kohti",

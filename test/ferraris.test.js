@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const context = vm.createContext({});
 for (const file of ['german-time.js', 'ferraris.js']) vm.runInContext(readFileSync(path.join(__dirname, '../src', file), 'utf8'), context);
-const F = vm.runInContext('EC_FERRARIS', context);
+const F = vm.runInContext('ECW_FERRARIS', context);
 test('Ferraris verrechnet Einspeisung zum festen Bezugspreis und erhält negative Nettowerte', () => {
   const r = F.balance(100, 30, 50, 40);
   assert.equal(r.net, 70); assert.equal(r.home, 120); assert.equal(r.netCost, 28); assert.equal(r.solarValue, 20);

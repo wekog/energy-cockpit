@@ -14,9 +14,9 @@ function setup() {
   }
   const context = vm.createContext({ HTMLElement, window: { addEventListener() {} }, document: { addEventListener() {} }, navigator: {}, customElements: { get: (k) => elements.get(k), define: (k, v) => elements.set(k, v) }, setInterval() {}, clearInterval() {} });
   for (const file of ['german-time.js', 'common.js', 'ferraris.js']) vm.runInContext(readFileSync(path.join(root, 'src', file), 'utf8'), context);
-  vm.runInContext("WD.defineEditor=()=>{}; EC_TIME.Date.now=()=>Date.parse('2026-11-24T02:00:00Z');", context);
+  vm.runInContext("ECW_WD.defineEditor=()=>{}; ECW_TIME.Date.now=()=>Date.parse('2026-11-24T02:00:00Z');", context);
   vm.runInContext(readFileSync(path.join(root, 'src/ferraris-card.js'), 'utf8'), context);
-  const Card = elements.get('energy-cockpit-ferraris-card');
+  const Card = elements.get('energy-cockpit-wekog-ferraris-card');
   const card = new Card();
   card.setConfig({ grid_import_total: 'i', grid_export_total: 'e', pv_totals: ['p'], price_ct: 40, title: '<script>kein HTML</script>' });
   return card;

@@ -2,7 +2,7 @@
 <title>energy-cockpit consumers_top</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft consumers_top (#76): nur die N größten Einzelverbraucher, absteigend, verzögerter Wechsel. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&n=4) */
 const P=new URLSearchParams(location.search);
@@ -12,7 +12,7 @@ const names={a:'Wärmepumpe',b:'Router',c:'Wallbox',d:'Trockner',e:'Kühlschrank
 let W={...W0};
 const hassOf=()=>{const st={'sensor.pv':S(800),'sensor.grid':S(1500),'sensor.home':S(2600)};Object.keys(W).forEach(k=>st['sensor.'+k]=S(W[k]));return {states:st,language:'de'};};
 const base=(x)=>Object.assign({pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},home:{entity:'sensor.home'},consumers:Object.keys(names).map(k=>({name:names[k],entity:'sensor.'+k}))},x);
-function mount(c,w){const host=document.getElementById('host');host.style.width=(w||1000)+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassOf();return e;}
+function mount(c,w){const host=document.getElementById('host');host.style.width=(w||1000)+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassOf();return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const idx=(k)=>Object.keys(names).indexOf(k);

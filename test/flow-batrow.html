@@ -2,13 +2,13 @@
 <title>energy-cockpit Batterie-Zeilen Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft die Zeilen unter dem Ladestand (#52: "Nutzbar ... (bis 15 %)" lief auf dem iPad aus der Kachel). Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&w=Breite, &ts=Textgröße, &kurz=1) */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
 const hassFor=(o)=>({states:Object.assign({'sensor.pv':S(0),'sensor.grid':S(400),'sensor.bat':S(0),'sensor.soc':S(64,'%')},o||{}),language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({}),callApi:async()=>[]});
 const cfg={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10.24,reserve_pct:15}};
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const lines=[];let fail=0;

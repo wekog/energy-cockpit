@@ -1,5 +1,5 @@
 /* Englische Übersetzungen für Kartentexte während der Laufzeit. */
-WD.addTranslations('en', {
+ECW_WD.addTranslations('en', {
   'flow.title': 'Energy flow', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Second meter', 'flow.grid': 'Grid', 'flow.battery': 'Battery', 'flow.home': 'Consumption',
   'flow.cons_total': 'Consumers', 'flow.rest': 'Unaccounted', 'flow.grest': 'Other', 'flow.restpct': '{n} % measured', 'flow.soc': 'Charge level', 'flow.temp': 'Temperature',
   'flow.next': 'Next →', 'flow.error': 'Configure at least pv or grid',
@@ -91,7 +91,7 @@ WD.addTranslations('en', {
   'room.since': 'Data since', 'room.unconf': 'Not set up yet. Edit the card (pencil): the <b>wizard</b> will help you select meters.',
 });
 
-WD.addTranslations('en', {
+ECW_WD.addTranslations('en', {
   'room.grid': 'Grid', 'room.battery': 'Battery', 'room.pv': 'Solar',
   'room.csv.period': 'Period', 'room.csv.total': 'Total kWh', 'room.csv.grid': 'Grid kWh', 'room.csv.battery': 'Battery kWh', 'room.csv.pv': 'Solar kWh', 'room.csv.cost': 'Cost', 'room.csv.import_cost': 'at import price',
   'room.credit': 'Credit {amount} {cur}', 'room.payment': 'Additional payment {amount} {cur}', 'room.year_summary': 'Year {year}: {cost} {cur} used, {count} × {advance} {cur} = {total} {cur} in advance payments, current balance {balance}',
@@ -118,7 +118,7 @@ WD.addTranslations('en', {
   'room.mix_tip': 'On average, the least grid power is needed between <b>{from}:00 and {to}:00</b> (Ø {share} % from the grid). Schedule larger loads during that time.',
   'room.mix_tip_missing': 'More days of data are needed to make a recommendation.', 'room.and_cost': ' and {amount} {cur}',
 });
-WD.addTranslations('en', {
+ECW_WD.addTranslations('en', {
   "why.aria.pv": "Why is solar producing this much right now?",
   "why.aria.bat": "What is the battery doing right now?",
   "why.pv.t": "Solar is producing {w} right now",
@@ -145,13 +145,13 @@ WD.addTranslations('en', {
   "why.bt.row.pv": "from solar",
   "why.bt.row.grid": "from the grid",
 });
-WD.addTranslations('en', {
+ECW_WD.addTranslations('en', {
   "bat.selfuse": "Own use",
 });
-WD.addTranslations('en', {
+ECW_WD.addTranslations('en', {
   "bat.gridchg": "Charging from grid",
 });
-WD.addTranslations('en', {
+ECW_WD.addTranslations('en', {
   "st.eta.d": "paid off around <b>{yr}</b>",
   "bat.io.pv": "Solar input <b>{in}</b> · output <b>{out}</b>",
   "st.cc.title": "Cost per consumer",

@@ -11,4 +11,4 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check
-      - run: git diff --exit-code -- dist/energy-cockpit.js
+      - run: git diff --exit-code -- dist/

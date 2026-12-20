@@ -2,7 +2,7 @@
 <title>Energy-Cockpit Raum-Abrechnung: Zählerkaskade</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}pre{font-size:13px;color:#9fb3c8;padding:8px}</style></head>
 <body><div id="host"></div><pre id="out"></pre>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 const S=(state,a)=>({state:String(state),attributes:a||{},last_changed:new Date().toISOString(),last_updated:'x'});
 const states={'input_number.price':S(0.34,{unit_of_measurement:'€/kWh'}),'sensor.z1':S(900,{unit_of_measurement:'kWh'}),'sensor.z2':S(400,{unit_of_measurement:'kWh'}),'sensor.z3':S(100,{unit_of_measurement:'kWh'}),'sensor.z4':S(50,{unit_of_measurement:'kWh'})};
@@ -16,7 +16,7 @@ const cfg={title:'Zählerkaskade',subtitle:'Wärmepumpe und Haushalt',price:'inp
   devices:[
     kas ? {energy:'sensor.z1',energy_minus:multi?['sensor.z2','sensor.z3']:'sensor.z2',name:'Wärmestrom',price_ct:24,items:[{energy:'sensor.z4',name:'Wallbox (erbt 24 ct)'}]} : {energy:'sensor.z1',name:'Z1 gesamt'},
     {energy:'sensor.z2',name:'Haushalt (Z2)'}]};
-const c=document.createElement('energy-cockpit-room-card');c.setConfig(cfg);document.getElementById('host').appendChild(c);c.hass=hass;
+const c=document.createElement('energy-cockpit-wekog-room-card');c.setConfig(cfg);document.getElementById('host').appendChild(c);c.hass=hass;
 window.card=c;
 setTimeout(()=>{const n=new Date(),from=new Date(n.getFullYear(),n.getMonth(),1),to=new Date(n.getFullYear(),n.getMonth()+1,0);
   const r=c._calc(from,to,false);const days=to.getDate();

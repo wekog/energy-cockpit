@@ -1,6 +1,6 @@
 # Raum-Abrechnung einrichten
 
-Die Karte `energy-cockpit-room-card` rechnet Verbrauch und Kosten eines Raums ab, zum Beispiel für ein vermietetes Büro. Diese Anleitung führt von der Karte bis zur automatischen Monatsabrechnung.
+Die Karte `energy-cockpit-wekog-room-card` rechnet Verbrauch und Kosten eines Raums ab, zum Beispiel für ein vermietetes Büro. Diese Anleitung führt von der Karte bis zur automatischen Monatsabrechnung.
 
 ![Übersicht](img/room-kpis.png)
 
@@ -47,7 +47,7 @@ Die Standardbewertung `opportunity` (**entgangener Nutzen**) fragt: Was hätte d
 - **PV in Stunden ohne Einspeisung:** kostet den Bezugspreis, das Haus hätte ihn selbst verbraucht.
 - **PV in Stunden mit Einspeisung:** kostet nur die Einspeisevergütung, denn sonst wäre er eingespeist worden.
 
-Alternativen sind `mix` (feste Preise je Quelle) und `grid` (alles zum Bezugspreis). Die Herkunft wird stündlich aus dem Haus-Mix bestimmt: Jeder Verbraucher bekommt in jeder Stunde den gleichen Anteil aus Netz, Batterie und PV wie das ganze Haus. Details und Formeln: [KONFIGURATION.md](KONFIGURATION.md#raum-abrechnung-customenergy-cockpit-room-card).
+Alternativen sind `mix` (feste Preise je Quelle) und `grid` (alles zum Bezugspreis). Die Herkunft wird stündlich aus dem Haus-Mix bestimmt: Jeder Verbraucher bekommt in jeder Stunde den gleichen Anteil aus Netz, Batterie und PV wie das ganze Haus. Details und Formeln: [KONFIGURATION.md](KONFIGURATION.md#raum-abrechnung-customenergy-cockpit-wekog-room-card).
 
 ## 4. Monatsarchiv und Mitteilung am Monatsersten
 

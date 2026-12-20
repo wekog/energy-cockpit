@@ -2,13 +2,13 @@
 <title>energy-cockpit Wünsche 0.48.0 (Schriftgrößen am Haus, Netz mit zwei Sensoren, Animationen aus, Pause) Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #102 (home_label_size, home_percentage_size), #111 (grid.power_import / power_export), animations: off und das Anhalten,
    wenn die Karte nicht sichtbar ist. Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
 const hassFor=(o)=>{const st={'sensor.pv':S(3000),'sensor.grid':S(500),'sensor.home':S(2000),'sensor.imp':S(0),'sensor.exp':S(1000),'sensor.bat':S(0),'sensor.soc':S(50,'%')};Object.keys(o||{}).forEach(k=>{st[k]=S(o[k]);});return {states:st,language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({}),callApi:async()=>[]};};
-function mount(c,h,w){const host=document.getElementById('host');host.style.width=(w||800)+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
+function mount(c,h,w){const host=document.getElementById('host');host.style.width=(w||800)+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const fs=(e,s)=>parseFloat(getComputedStyle(q(e,s)).fontSize);

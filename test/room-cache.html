@@ -2,7 +2,7 @@
 <title>energy-cockpit Raum-Abrechnung: Laden mit Speicher (#148)</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}</style></head>
 <body><div id="host"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 /* Prüft #148: zwei Jahre Stundenwerte, die Abfrage beachtet start_time und end_time. window.log zählt Abfragen und Zeilen.
    window.remount() baut die Karte neu auf (wie ein Ansichtswechsel): dann sollen nur noch die letzten 56 Tage geladen werden */
@@ -30,6 +30,6 @@ const cfg={title:'Büro',price:'input_number.price',feed_in:'input_number.feed',
   devices:[{energy:'sensor.e1',name:'Arbeitsplätze',items:[{energy:'sensor.e3',name:'Kühlschrank'},{energy:'sensor.e4',name:'Router'},{energy:'sensor.e5',name:'Kaffee'}]},{energy:'sensor.e2',name:'Chillecke'}],
   home_energy:{pv:'sensor.pv',import:'sensor.imp',export:'sensor.exp',charge:'sensor.chg',discharge:'sensor.dis'}};
 let card;
-window.remount=()=>{const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-room-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;window.card=card;};
+window.remount=()=>{const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-wekog-room-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;window.card=card;};
 window.remount();
 </script></body></html>

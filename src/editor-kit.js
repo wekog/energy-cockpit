@@ -14,7 +14,7 @@
     return d;
   };
   // ha-form ist in Home Assistant nicht immer geladen: über die Karten-Helfer nachladen
-  WD.ensureForm = async () => {
+  ECW_WD.ensureForm = async () => {
     if (customElements.get('ha-form')) return true;
     try {
       const h = await window.loadCardHelpers();
@@ -26,7 +26,7 @@
   };
 
   // def: { needsSetup(config), steps(), form(config), extra?(root, api) }. form().dynamic: Felder hängen von der Konfiguration ab, nach jeder Änderung neu bauen
-  WD.defineEditor = (tag, def) => {
+  ECW_WD.defineEditor = (tag, def) => {
     class Editor extends HTMLElement {
       setConfig(c) {
         const s = JSON.stringify(c || {});
@@ -62,7 +62,7 @@
         });
         root.appendChild(bar);
         if (this._tab === 'wiz') {
-          this._wiz = WD.createWizard({
+          this._wiz = ECW_WD.createWizard({
             steps: def.steps(), hass: this._hass, config: this._c,
             onChange: (cfg) => this._emit(Object.assign({}, cfg, { type: this._c.type })),
             done: () => { this._tab = 'form'; this._wiz = null; this._render(); },
@@ -75,7 +75,7 @@
         root.appendChild(holder);
         holder.textContent = 'Formular wird geladen …';
         const fail0 = (e) => { holder.textContent = 'Das Formular konnte nicht angezeigt werden (' + ((e && e.message) || e) + '). Bitte den Assistenten oder den Code-Editor verwenden.'; };
-        WD.ensureForm().then((ok) => {
+        ECW_WD.ensureForm().then((ok) => {
           holder.textContent = '';
           if (!ok) { holder.textContent = 'Das Formular konnte nicht geladen werden. Bitte den Assistenten oder den YAML-Editor verwenden.'; return; }
           // #153: Fehler beim Aufbau sichtbar machen statt einer leeren Fläche (z. B. in der iPhone-App)

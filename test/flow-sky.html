@@ -7,7 +7,7 @@
 (()=>{const h=new URLSearchParams(location.search).get('h');if(h===null||h==='')return;const R=Date,n=new R(),off=new R(n.getFullYear(),n.getMonth(),n.getDate(),+h,30).getTime()-n.getTime();
 class D extends R{constructor(...a){if(a.length===0)super(R.now()+off);else super(...a);}static now(){return R.now()+off;}}window.Date=D;})();
 </script>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft das Himmelsband (weather): Vorhersage per weather.get_forecasts, ohne Vorhersage, auto, fehlende Entität, Antippen, Kurzansicht.
    Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&w=Breite, &kurz=1, &z=sunny|cloudy|rainy|snowy|clear-night, &nofc=1) */
@@ -24,7 +24,7 @@ const hassFor=(o)=>{o=o||{};const st=Object.assign({'sensor.pv':S(800),'sensor.g
   return {states:st,language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],
   callWS:async(m)=>{calls.push(m);if(o.noFc)throw new Error('not supported');return {response:{'weather.forecast_home':{forecast:mkFc(o.z||'rainy')}}};}};};
 const cfg={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},weather:'weather.forecast_home'};
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const t=(e,s)=>{const x=q(e,s);return x?x.textContent.trim():null;};
@@ -88,5 +88,5 @@ async function run(){
 }
 const P=new URLSearchParams(location.search);
 if(P.get('test')){document.getElementById('host').style.height='0';run();}
-else{if(P.get('w'))document.getElementById('host').style.maxWidth=P.get('w')+'px';const c={...cfg,style:'3d',battery:{power:'sensor.pv',soc:'sensor.grid'}};if(P.get('kurz'))c.compact='immer';delete c.battery;mount(c,hassFor({z:P.get('z')||'rainy',noFc:P.get('nofc')}));if(P.get('open'))setTimeout(()=>q(document.querySelector('energy-cockpit-flow-card'),'.sky').click(),900);}
+else{if(P.get('w'))document.getElementById('host').style.maxWidth=P.get('w')+'px';const c={...cfg,style:'3d',battery:{power:'sensor.pv',soc:'sensor.grid'}};if(P.get('kurz'))c.compact='immer';delete c.battery;mount(c,hassFor({z:P.get('z')||'rainy',noFc:P.get('nofc')}));if(P.get('open'))setTimeout(()=>q(document.querySelector('energy-cockpit-wekog-flow-card'),'.sky').click(),900);}
 </script></body></html>

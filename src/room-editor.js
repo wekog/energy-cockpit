@@ -29,7 +29,7 @@
 
   const COLOR_LABELS = { grid_import: 'Netz', battery: 'Batterie', battery_charge: 'Batterie lädt (gilt, wenn „Batterie“ leer ist)', pv: 'PV' };
 
-  WD.roomForm = () => ({
+  ECW_WD.roomForm = () => ({
     schema: [
       txt('title'), txt('subtitle'), txt('image'),
       sec('devices', 'Bereiche / Zähler (bis zu 8)', Array.from({ length: 8 }, (_, i) => sec(String(i), `Bereich ${i + 1}`, [ent('energy', ['sensor']), ent('power', ['sensor']), txt('name'), txt('color'), entm('energy_minus', ['sensor']), entm('energy_plus', ['sensor']), entm('power_minus', ['sensor']), entm('power_plus', ['sensor']), ent('price', ['sensor', 'input_number']), numb('price_ct', 0, 200, 0.1)]))),
@@ -47,8 +47,8 @@
       numb('active_w', 0, 5000, 5),
       numb('watt_warn', 0, 20000, 10),
       numb('watt_high', 0, 20000, 10),
-      { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } },
-      { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } },
+      { name: 'theme', selector: { select: { mode: 'dropdown', options: ECW_WD.THEME_OPTIONS } } },
+      { name: 'language', selector: { select: { mode: 'dropdown', options: ECW_WD.LANG_OPTIONS } } },
       txt('accent'),
       // #130: eigene Farben für die Herkunft (Netz, Batterie, PV). Eigene Beschriftung, weil pv im Formular schon der PV-Zähler ist
       sec('colors', 'Farben der Herkunft (z. B. #22c55e)', ['grid_import', 'battery', 'battery_charge', 'pv'].map((n) => ({ name: n, selector: { text: {} }, colorLabel: COLOR_LABELS[n] }))),
@@ -89,7 +89,7 @@
     ] },
     { short: 'Aussehen', title: 'Farbschema', text: 'Dunkel ist die Voreinstellung. Mit "Automatisch" folgt die Karte dem hellen oder dunklen Design von Home Assistant, "Home Assistant" übernimmt dessen Farben.', fields: [
       { path: 'theme', label: 'Farbschema', kind: 'theme' },
-      { path: 'language', label: 'Sprache der Karte', kind: 'choice', options: WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch oder Niederländisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Deutsch, wenn Home Assistant auf Englisch läuft. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
+      { path: 'language', label: 'Sprache der Karte', kind: 'choice', options: ECW_WD.LANG_OPTIONS, help: 'Optional. Standard: Die Karte nutzt die Sprache aus deinem Home-Assistant-Profil (Deutsch, Englisch oder Niederländisch, sonst Deutsch). Hier legst du sie fest, zum Beispiel Deutsch, wenn Home Assistant auf Englisch läuft. Zahlen- und Uhrzeitformat richten sich nach deinem Profil. Die Editoren bleiben deutsch.' },
       { path: 'accent', label: 'Akzentfarbe (optional, z. B. 34,197,94 oder #22c55e)', kind: 'text', optional: true },
     ] },
     { short: 'Fertig', title: 'Zusammenfassung', text: 'Alles ist gespeichert.', summary: (c) => [
@@ -100,9 +100,9 @@
     ] },
   ];
 
-  WD.defineEditor('energy-cockpit-room-card-editor', {
+  ECW_WD.defineEditor('energy-cockpit-wekog-room-card-editor', {
     needsSetup: (c) => !(Array.isArray(c.devices) ? c.devices : []).some((x) => x && x.energy),
     steps,
-    form: () => WD.roomForm(),
+    form: () => ECW_WD.roomForm(),
   });
 })();

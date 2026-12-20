@@ -2,7 +2,7 @@
 <title>energy-cockpit Kosten je Verbraucher Gruppe Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #42: #183: Verbraucher bekommen je Stunde nicht mehr Batterie- und Solarstrom, als das Haus hatte. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?w=Breite) */
 const S=(v,u,n)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh',...(n?{friendly_name:n}:{})},last_updated:'x'});
@@ -17,7 +17,7 @@ const hass={states:{'sensor.klima_a':S(10,'kWh','Klima Büro'),'sensor.klima_b':
   (m.statistic_ids||[]).forEach(id=>{if(map[id])r[id]=rows.map(x=>({start:x.t,change:x[map[id]]}));});return r;}};
 const base={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis',grid_price_ct:40,
   cost_consumers:[{name:'Spülmaschine',energy:'sensor.klima_a'},{name:'Wärmepumpe',energy:'sensor.wp'}]};
-function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const t=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};

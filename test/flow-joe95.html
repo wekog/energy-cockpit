@@ -2,7 +2,7 @@
 <title>energy-cockpit #95 Joe: große Schrift am Handy</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* #95 (PV-Joe): Handy, Textgröße "Sehr groß". Solar mit Strings, kWp und Prognose heute, Batterie "nutzbar" mit Temperatur und Zusatzwerten.
    Prüft: "Nutzbar" steht zusammen, Ring-Beschriftung "Verbrauch". Aufruf: ?test=1, ohne test zeigt die Seite die Karte (&w=Breite) */
@@ -15,7 +15,7 @@ const cfg={fit_screen:false,text_size:P.get('ts')||'sehr_gross',
   grid:{entity:'sensor.grid'},
   battery:{power:'sensor.bat',soc:'sensor.soc',temp:'sensor.temp',capacity_kwh:10,reserve_pct:15,soc_display:'nutzbar',
     extra:[{entity:'sensor.bchg',name:'Ladung'},{entity:'sensor.bdis',name:'Entladung'},{entity:'sensor.soh',name:'SOH'},{entity:'sensor.cyc',name:'Zyklen'}]}};
-function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
 // Zeile umgebrochen: der Wert (b) beginnt unter dem oberen Rand des Namens (span)

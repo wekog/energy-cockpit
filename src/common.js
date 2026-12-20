@@ -1,7 +1,7 @@
-/* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt WD bereitgestellt. */
-const WD = (() => {
-  const BerlinDate = EC_TIME.Date;
-  const state = { loc: 'de-DE', lang: 'de', currency: 'EUR', nloc: 'de-DE', group: true, h12: undefined, tz: EC_TIME.zone };
+/* Gemeinsame Helfer für alle energy-cockpit-Karten. Wird im Bundle als globales Objekt ECW_WD bereitgestellt. */
+const ECW_WD = (() => {
+  const BerlinDate = ECW_TIME.Date;
+  const state = { loc: 'de-DE', lang: 'de', currency: 'EUR', nloc: 'de-DE', group: true, h12: undefined, tz: ECW_TIME.zone };
 
   // Sprache, Zahlen- und Zeitformat und Währung. Standard: wie in Home Assistant eingestellt (Profil, Allgemein).
   // cfg.language ('de', 'en', 'nl' oder 'auto') legt die Sprache der Karte fest, unabhängig von Home Assistant
@@ -19,7 +19,7 @@ const WD = (() => {
     state.nloc = hl.number_format === 'system' ? nav : NUMBER_LOCALES[hl.number_format] || state.loc;
     state.group = hl.number_format !== 'none';
     // Die Original-Statistik verwendet diese Zone für Kalendergrenzen.
-    state.tz = EC_TIME.zone;
+    state.tz = ECW_TIME.zone;
     state.h12 = hl.time_format === 'am_pm' ? true : hl.time_format === 'twenty_four' ? false : hl.time_format === 'system' ? new Intl.DateTimeFormat(nav, { hour: 'numeric' }).resolvedOptions().hour12 : undefined;
   };
 
@@ -253,7 +253,7 @@ const WD = (() => {
   // Keep-Awake für Echo Show (Silk): spielt nach einer Berührung eine lautlose Audiodatei in Schleife,
   // damit Silk den Browser nicht wegen Inaktivität schließt. Global, läuft über alle Ansichten weiter.
   const KA = (() => {
-    if (window.__energyCockpitKA) return window.__energyCockpitKA;
+    if (window.__energyCockpitWekogKA) return window.__energyCockpitWekogKA;
     const ka = { enabled: false, active: false, silk: /Silk/i.test(navigator.userAgent), subs: new Set() };
     const silentWav = () => {
       const n = 8000, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
@@ -285,7 +285,7 @@ const WD = (() => {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && ka.active && ka.audio) ka.audio.play().catch(() => { ka.active = false; ka.notify(); });
     });
-    window.__energyCockpitKA = ka;
+    window.__energyCockpitWekogKA = ka;
     return ka;
   })();
 
@@ -317,7 +317,7 @@ const WD = (() => {
   // Strompreis je Stunde als Balken (Statistik-Karte und Energiefluss, #110): abgeschlossene Stunden aus der Statistik (means: Schlüssel -> Mittelwert),
   // die laufende aus dem Sensor, kommende aus der Vorschau. Gibt { head, body } zurück oder null, wenn es nichts zu zeigen gibt
   const priceStrip = (h, id, means) => {
-    const T = WD.T, st = h && h.states && id && h.states[id];
+    const T = ECW_WD.T, st = h && h.states && id && h.states[id];
     if (!st) return null;
     const u = String((st.attributes && st.attributes.unit_of_measurement) || ''), f = /ct|cent/i.test(u) ? 0.01 : 1;
     const now = new BerlinDate(), y = now.getFullYear(), mo = now.getMonth(), dd = now.getDate(), cur = hourKey(new BerlinDate(y, mo, dd, now.getHours()).getTime());

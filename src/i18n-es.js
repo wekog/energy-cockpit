@@ -1,5 +1,5 @@
 /* Traducciones al español para los textos de la tarjeta durante su uso. */
-WD.addTranslations('es', {
+ECW_WD.addTranslations('es', {
   'flow.title': 'Flujo de energía', 'flow.pv': 'Solar', 'flow.pv2': 'Solar 2', 'flow.grid2': 'Segundo contador', 'flow.grid': 'Red', 'flow.battery': 'Batería', 'flow.home': 'Consumo',
   'flow.cons_total': 'Consumidores', 'flow.rest': 'Sin asignar', 'flow.grest': 'Otros', 'flow.restpct': '{n} % medido', 'flow.soc': 'Nivel de carga', 'flow.temp': 'Temperatura',
   'flow.next': 'Siguiente →', 'flow.error': 'Configura al menos pv o grid',
@@ -87,7 +87,7 @@ WD.addTranslations('es', {
   'room.since': 'Datos desde', 'room.unconf': 'Todavía no está configurado. Edita la tarjeta (lápiz): el <b>asistente</b> te ayudará a seleccionar los contadores.',
 });
 
-WD.addTranslations('es', {
+ECW_WD.addTranslations('es', {
   'room.grid': 'Red', 'room.battery': 'Batería', 'room.pv': 'Solar',
   'room.csv.period': 'Periodo', 'room.csv.total': 'kWh totales', 'room.csv.grid': 'kWh de red', 'room.csv.battery': 'kWh de batería', 'room.csv.pv': 'kWh solares', 'room.csv.cost': 'Coste', 'room.csv.import_cost': 'al precio de importación',
   'room.credit': 'Saldo a favor: {amount} {cur}', 'room.payment': 'Pago adicional: {amount} {cur}', 'room.year_summary': 'Año {year}: {cost} {cur} consumidos, {count} × {advance} {cur} = {total} {cur} en pagos a cuenta; saldo actual {balance}',
@@ -114,7 +114,7 @@ WD.addTranslations('es', {
   'room.mix_tip': 'De media, se necesita menos energía de la red entre <b>{from}:00 y {to}:00</b> (Ø {share} % de la red). Programa sus consumos elevados en este horario.',
   'room.mix_tip_missing': 'Se necesitan más días con datos para poder hacer una recomendación.', 'room.and_cost': ' y {amount} {cur}',
 });
-WD.addTranslations('es', {
+ECW_WD.addTranslations('es', {
   "why.aria.pv": "¿Por qué está produciendo esta cantidad de energía solar?",
   "why.aria.bat": "¿Qué está haciendo la batería en este momento?",
   "why.pv.t": "La instalación solar está produciendo {w} en este momento",
@@ -141,13 +141,13 @@ WD.addTranslations('es', {
   "why.bt.row.pv": "de la energía solar",
   "why.bt.row.grid": "de la red",
 });
-WD.addTranslations('es', {
+ECW_WD.addTranslations('es', {
   "bat.selfuse": "Uso propio",
 });
-WD.addTranslations('es', {
+ECW_WD.addTranslations('es', {
   "bat.gridchg": "Carga desde la red",
 });
-WD.addTranslations('es', {
+ECW_WD.addTranslations('es', {
   "st.eta.d": "amortizada aproximadamente en <b>{yr}</b>",
   "bat.io.pv": "Entrada solar <b>{in}</b> · salida <b>{out}</b>",
   "st.cc.title": "Coste por consumidor",

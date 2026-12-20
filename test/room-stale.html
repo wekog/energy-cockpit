@@ -2,7 +2,7 @@
 <title>energy-cockpit Raum-Abrechnung: korrigierte Werte kommen an</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}</style></head>
 <body><div id="host"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 /* Prüft: ein nachträglich korrigierter alter Wert (auch auf 0) erscheint spätestens am nächsten Tag, am selben Tag bleibt der gemerkte Stand */
 const S=(state,u)=>({state:String(state),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
@@ -32,13 +32,13 @@ const cfg={title:'Büro',price:'input_number.price',feed_in:'input_number.feed',
   devices:[{energy:'sensor.e1',name:'Arbeitsplätze',items:[{energy:'sensor.e3',name:'Kühlschrank'},{energy:'sensor.e4',name:'Router'},{energy:'sensor.e5',name:'Kaffee'}]},{energy:'sensor.e2',name:'Chillecke'}],
   home_energy:{pv:'sensor.pv',import:'sensor.imp',export:'sensor.exp',charge:'sensor.chg',discharge:'sensor.dis'}};
 let card;
-window.remount=()=>{const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-room-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;window.card=card;};
+window.remount=()=>{const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-wekog-room-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;window.card=card;};
 (async()=>{
   const wait=(f)=>new Promise((res)=>{const i=setInterval(()=>{if(f()){clearInterval(i);res();}},100);});
   const done=()=>card._days&&!card._loading&&!card._partial;
   const sum=()=>Object.keys(card._days).filter((k)=>k<(y-1)+'-09-01').reduce((a,k)=>a+card._days[k][0].reduce((x,z)=>x+z,0),0);
-  const stored=()=>{const k=Object.keys(localStorage).find((x)=>x.startsWith('ecr:'));return [k,JSON.parse(localStorage.getItem(k))];};
-  localStorage.clear(); window.remount(); await wait(()=>done()&&Object.keys(localStorage).some((x)=>x.startsWith('ecr:')));
+  const stored=()=>{const k=Object.keys(localStorage).find((x)=>x.startsWith('ecw-room:'));return [k,JSON.parse(localStorage.getItem(k))];};
+  localStorage.clear(); window.remount(); await wait(()=>done()&&Object.keys(localStorage).some((x)=>x.startsWith('ecw-room:')));
   const a=sum(); window.fix=0.5; window.log=[]; window.remount(); await wait(done); await new Promise((r)=>setTimeout(r,800));
   const b=sum(), sameDayRows=window.log.reduce((x,l)=>x+l.rows,0);
   const stale=async()=>{window.off+=864e5;window.log=[];window.remount();await wait(()=>done()&&window.log.some((l)=>l.period==='hour'&&l.rows>5000));await new Promise((r)=>setTimeout(r,800));};

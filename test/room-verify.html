@@ -1,6 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>Raum-Abrechnung Rechenprobe</title></head>
 <body><pre id="out">läuft …</pre>
-<script src="../dist/energy-cockpit.js"></script>
+<script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 // Drei Stunden heute, Geräte: d1 = 0,3 kWh, d2 = 0,1 kWh je Stunde
 //  A: Bezug 1,0                                   -> 100 % Netz
@@ -22,7 +22,7 @@ const base = { title: 'T', price: 'input_number.p', feed_in: 'input_number.f', p
 const out = {};
 (async () => {
   for (const mode of ['opportunity', 'mix', 'grid']) {
-    const c = document.createElement('energy-cockpit-room-card');
+    const c = document.createElement('energy-cockpit-wekog-room-card');
     c.setConfig(Object.assign({}, base, { valuation: mode }));
     document.body.appendChild(c); c.hass = hass;
     await new Promise((r) => setTimeout(r, 400));

@@ -2,7 +2,7 @@
 <title>energy-cockpit eigene Farben Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft colors (Energiefluss): Batterie lädt/entlädt in eigener Farbe, Solar/Netz/Haus, ungültige Werte, zwei Karten mit verschiedenen Farben.
    Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&p=-900 für Entladen, &c=1 für Farben, &d3=0 für flache Ansicht) */
@@ -10,7 +10,7 @@ const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_up
 const hassFor=(bat)=>({states:{'sensor.pv':S(800),'sensor.grid':S(900),'sensor.bat':S(bat),'sensor.soc':S(60,'%')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})});
 const COL={battery_charge:'#22c55e',battery_discharge:'#ef4444'};
 const cfg=(o)=>Object.assign({pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10},style:'3d'},o||{});
-function mount(c,bat,keep){const host=document.getElementById('host');if(!keep)host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassFor(bat);return e;}
+function mount(c,bat,keep){const host=document.getElementById('host');if(!keep)host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassFor(bat);return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const bc=(e)=>q(e,'[data-k="bat"]').style.getPropertyValue('--c').trim();
@@ -48,7 +48,7 @@ async function run(){
   a.hass=hassFor(900);b.hass=hassFor(900);await wait(300);
   ok('Karte mit Farben behält sie',bc(a)==='34,197,94',bc(a));
   ok('Karte ohne Farben bleibt Standard',bc(b)==='56,189,248',bc(b));
-  ok('Standardpalette bleibt unverändert',WD.PAL.chg==='56,189,248'&&WD.PAL.dis==='96,165,250'&&WD.PAL.bat==='96,165,250');
+  ok('Standardpalette bleibt unverändert',ECW_WD.PAL.chg==='56,189,248'&&ECW_WD.PAL.dis==='96,165,250'&&ECW_WD.PAL.bat==='96,165,250');
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 const P=new URLSearchParams(location.search);

@@ -1,6 +1,6 @@
 /* Französische Übersetzungen für Kartentexte während der Laufzeit. Beitrag von Shadowspocket (Andréas), Pull Request #39.
    Fehlende Texte zeigen Deutsch. Fehlende Schlüssel auflisten: npm run missing -- fr */
-WD.addTranslations('fr', {
+ECW_WD.addTranslations('fr', {
   'dev.title': "Appareils & Consommation",
   'dev.room': "Pièce",
   'dev.err': "rooms manquant : configurer au moins une pièce",
@@ -195,7 +195,7 @@ WD.addTranslations('fr', {
 // Traductions françaises manquantes — à ajouter dans src/i18n-fr.js
 // Contribution de Shadowspocket (Andréas), complément au PR #39
 
-WD.addTranslations('fr', {
+ECW_WD.addTranslations('fr', {
 
   // --- Flux via batterie ---
   'flow.via.miss': '⚠ « Le solaire passe par la batterie » nécessite aussi la puissance de sortie vers la maison (<b>battery.power_out</b>) ; en attendant, la disposition normale est utilisée.',
@@ -410,7 +410,7 @@ WD.addTranslations('fr', {
   'room.mix_tip_missing': "Plus de jours de données sont nécessaires pour faire une recommandation.",
   'room.and_cost': " et {amount} {cur}",
 });
-WD.addTranslations('fr', {
+ECW_WD.addTranslations('fr', {
   "why.aria.pv": "Pourquoi le solaire produit-il autant en ce moment ?",
   "why.aria.bat": "Que fait la batterie en ce moment ?",
   "why.pv.t": "Le solaire produit actuellement {w}",
@@ -437,13 +437,13 @@ WD.addTranslations('fr', {
   "why.bt.row.pv": "du solaire",
   "why.bt.row.grid": "du réseau",
 });
-WD.addTranslations('fr', {
+ECW_WD.addTranslations('fr', {
   "bat.selfuse": "Consommation propre",
 });
-WD.addTranslations('fr', {
+ECW_WD.addTranslations('fr', {
   "bat.gridchg": "Charge depuis le réseau",
 });
-WD.addTranslations('fr', {
+ECW_WD.addTranslations('fr', {
   "st.eta.d": "amorti vers <b>{yr}</b>",
   "bat.io.pv": "Entrée solaire <b>{in}</b> · Sortie <b>{out}</b>",
   "st.cc.title": "Coût par consommateur",

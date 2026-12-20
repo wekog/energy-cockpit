@@ -2,7 +2,7 @@
 <title>energy-cockpit Solarbank mit eigenen Modulen Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft pv2.to_battery (#45, Anker SOLIX Solarbank): PV 2 läuft durch den Speicher, AC-Abgabe (power_out) und AC-Ladung (power_in) zählen fürs Haus.
    Werte aus dem Issue: Solar 116 W, Akku lädt 96 W / entlädt 48 W, AC-Ausgang 72 W, AC-Eingang 4 W. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&case=ac, &d3=0) */
@@ -13,7 +13,7 @@ const hassFor=(o)=>{const v=Object.assign({},base,o||{});return {states:{'sensor
 const cfg=(o)=>Object.assign({pv:{entity:'sensor.pv1',name:'SolarEdge'},pv2:{entity:'sensor.solar2',name:'Anker Solar',to_battery:2},grid:{entity:'sensor.grid'},
   battery:{name:'SolarEdge Akku',power:'sensor.sebat',soc:'sensor.sesoc',capacity_kwh:9.8},
   batteries:[{name:'Anker Solarbank',power_charge:'sensor.chg',power_discharge:'sensor.dis',power_out:'sensor.out',power_in:'sensor.ain',soc:'sensor.soc',capacity_kwh:10,behind_meter:true}],style:'3d'},o||{});
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const t=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};

@@ -1,9 +1,9 @@
-/* energy-cockpit-flow-card: animierter Energiefluss. Hilfsfunktionen kommen aus common.js und i18n.js. */
+/* energy-cockpit-wekog-flow-card: animierter Energiefluss. Hilfsfunktionen kommen aus common.js und i18n.js. */
 (() => {
-  const Date = EC_TIME.Date;
-WD.addStrings({ 'cost.rate.cost': 'Kosten jetzt', 'cost.rate.earn': 'Erlös jetzt', 'stat.cdaily': '{n} heute', 'pv.wkwp': 'Je kWp', 'grid.fossil': 'Fossil', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen', 'trend.title': 'Letzte {m} Min', 'trend.pv': 'Erzeugung', 'trend.home': 'Verbrauch', 'trend.sur': 'Überschuss', 'trend.def': 'Bezug', 'trend.now': 'jetzt' });
+  const Date = ECW_TIME.Date;
+ECW_WD.addStrings({ 'cost.rate.cost': 'Kosten jetzt', 'cost.rate.earn': 'Erlös jetzt', 'stat.cdaily': '{n} heute', 'pv.wkwp': 'Je kWp', 'grid.fossil': 'Fossil', 'stat.home.excl': 'Haus heute ohne {n}', 'status.on': 'EIN', 'status.off': 'AUS', 'status.unknown': 'Unbekannt', 'why.q.bal': 'Warum kein Netzbezug?', 'why.q.baldis': 'Warum entlädt die Batterie?', 'why.q.balchg': 'Warum lädt die Batterie?', 'why.bal.both': 'Solar liefert {pv} und die Batterie {bat}. Zusammen decken sie das Haus ({home}).', 'why.bal.sun': 'Solar liefert {pv} und deckt das Haus ({home}) allein.', 'why.bal.bat': 'Die Batterie ({soc} %) liefert {bat} und deckt das Haus ({home}) allein.', 'why.bal.low': 'Das Haus braucht gerade kaum Strom ({home}).', 'why.bal.dis': 'Solar reicht allein nicht für {home}. Die Batterie liefert den Rest ({bat}), Ladestand {soc} %.', 'why.bal.chg': 'Solar liefert mehr, als das Haus braucht. Der Überschuss ({w}) lädt die Batterie.', 'why.imp': 'Warum {w} Netzbezug?', 'why.exp': 'Warum {w} Einspeisung?', 'why.bal': 'Netz ausgeglichen', 'why.asof': 'Stand {t} Uhr', 'why.cover': 'Das Haus braucht {home}. Gedeckt von: {parts}', 'why.solar': 'Solar', 'why.batt': 'Batterie', 'why.grid': 'Netz', 'why.bm': 'Speicher lädt', 'why.row.pv': 'Solar erzeugt', 'why.row.home': 'Haus braucht', 'why.row.chg': 'Batterie lädt', 'why.row.exp': 'Einspeisung', 'why.q.bat': 'Warum nicht aus der Batterie?', 'why.q.sun': 'Warum nicht Solar?', 'why.q.feed': 'Warum nicht in die Batterie?', 'why.q.tip': 'Tipp', 'why.q.hint': 'Hinweis', 'why.bat.empty': 'Die Batterie ist leer ({soc} %, Entladegrenze {res} %).', 'why.bat.idle': 'Die Batterie hat {soc} %, gibt aber gerade keinen Strom ab. Betriebsart oder Sperrzeit im Speicher prüfen.', 'why.bat.dis': 'Die Batterie liefert bereits {w}.', 'why.sun.night': 'Es ist Nacht. Sonnenaufgang um {t} Uhr.', 'why.sun.fc': ' Prognose morgen {kwh} kWh.', 'why.sun.low': 'Solar liefert gerade nur {w}.', 'why.sun.zero': 'Solar liefert gerade nichts.', 'why.sun.wx': ' Wetter: {cnd}.', 'why.sun.part': 'Solar liefert {pv}, das reicht nicht für {home}.', 'why.rest': 'Ein großer Teil ({w}) ist keinem Verbraucher zugeordnet. Trage weitere Verbraucher in die Karte ein.', 'why.full': 'Die Batterie ist voll ({soc} %) und lädt nicht mehr.', 'why.notfull': 'Die Batterie lädt gerade nicht, obwohl noch Platz ist ({soc} %). Betriebsart im Speicher prüfen.', 'why.charging': 'Die Batterie lädt bereits mit {w}.', 'why.tip.sug': '{w} Überschuss: Jetzt passt {names}.', 'why.bal.txt': 'Solar und Batterie decken das Haus ({home}), ohne Netz.', 'why.none': 'Gerade keine Daten für eine Erklärung.', 'why.top': 'davon {n} {w}', 'bat.in2': ' (Solar 2 <b>{pv}</b> · Haus <b>{ac}</b>)', 'xt.alarm': 'Alarm', 'sky.sunny': 'Sonnig', 'sky.clear-night': 'Klare Nacht', 'sky.partlycloudy': 'Teils bewölkt', 'sky.cloudy': 'Bewölkt', 'sky.fog': 'Nebel', 'sky.rainy': 'Regen', 'sky.pouring': 'Starkregen', 'sky.snowy': 'Schnee', 'sky.snowy-rainy': 'Schneeregen', 'sky.lightning': 'Gewitter', 'sky.lightning-rainy': 'Gewitter mit Regen', 'sky.hail': 'Hagel', 'sky.windy': 'Windig', 'sky.windy-variant': 'Windig und bewölkt', 'sky.exceptional': 'Ausnahmewetter', 'sky.cloud': 'Bewölkung', 'sky.wind': 'Wind', 'sky.nofc': 'Keine Vorhersage von der Wetter-Entität', 'ban.tonet0': 'Strom fließt ins Netz', 'stat.home': 'Haus heute', 'close': 'Schließen', 'trend.title': 'Letzte {m} Min', 'trend.pv': 'Erzeugung', 'trend.home': 'Verbrauch', 'trend.sur': 'Überschuss', 'trend.def': 'Bezug', 'trend.now': 'jetzt' });
 // Warum? für Solar und Batterie (#50)
-WD.addStrings({
+ECW_WD.addStrings({
   'why.aria.pv': 'Warum liefert Solar gerade so viel?', 'why.aria.bat': 'Was macht die Batterie gerade?',
   'why.pv.t': 'Solar liefert gerade {w}', 'why.pv.t0': 'Solar liefert gerade nichts',
   'why.pv.q.low': 'Warum so wenig?', 'why.pv.q.day': 'Wie viel ist das heute?', 'why.pv.q.full': 'Warum geht Solar ins Netz?', 'why.pv.q.part': 'Reicht Solar fürs Haus?',
@@ -20,9 +20,9 @@ WD.addStrings({
   'why.bt.row.pv': 'aus Solar', 'why.bt.row.grid': 'aus dem Netz',
 });
 // Gas und Wasser (#65): eigene Kacheln mit Linie zum Haus, zählen nicht zum Strom
-WD.addStrings({ 'flow.via.miss': '⚠ „Solar läuft durch den Speicher“ braucht noch die Ausgangsleistung ins Haus (<b>battery.power_out</b>), bis dahin gilt die normale Darstellung.' });
-WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
-const { PAL, TH, rgb, num, watt, kwh, rawUnits, val, clock, nf, splitW, fW, fKwh, fPct, fDur, cur, esc, haNavigate, KA, T, setLocale } = WD;
+ECW_WD.addStrings({ 'flow.via.miss': '⚠ „Solar läuft durch den Speicher“ braucht noch die Ausgangsleistung ins Haus (<b>battery.power_out</b>), bis dahin gilt die normale Darstellung.' });
+ECW_WD.addStrings({ 'bat.io.pv': 'Solar-Eingang <b>{in}</b> · Ausgang <b>{out}</b>', 'bat.gridchg': 'Laden vom Netz', 'bat.selfuse': 'Eigenbedarf', 'flow.gas': 'Gas', 'flow.oil': 'Öl', 'flow.water': 'Wasser', 'gas.heat': 'Heizung', 'gas.hw': 'Warmwasser', 'gas.today': 'Heute', 'tag.gas.on': 'Heizt', 'tag.water.on': 'Fließt', 'tag.today': 'Heute' });
+const { PAL, TH, rgb, num, watt, kwh, rawUnits, val, clock, nf, splitW, fW, fKwh, fPct, fDur, cur, esc, haNavigate, KA, T, setLocale } = ECW_WD;
 // Gas in kWh: kWh, Wh, MWh direkt, m³ nur mit kwh_per_m3 (sonst null und die Karte zeigt m³)
 // Heizöl (oil): Liter statt m³. kWh-Sensoren werden mit kwh_per_l (Standard 10) in Liter umgerechnet, m3 trägt dann die Liter
 const gasVal = (h, id, f, oil) => {
@@ -66,7 +66,7 @@ const flowLmin = (h, id) => {
 // Ab welcher Leistung ein Verbraucher oder eine Gruppe als aktiv gilt (Rahmen, Linie): on_w, sonst 10 W
 const onW = (x) => { const v = parseFloat(x && x.on_w); return isNaN(v) || v < 0 ? TH : v; };
 const CSS = `
-${WD.themeCss()}${WD.D3.css}
+${ECW_WD.themeCss()}${ECW_WD.D3.css}
 :host{display:block;--pv:${PAL.pv};--imp:${PAL.imp};--exp:${PAL.exp};--bat:${PAL.bat};--home:${PAL.home}}
 ha-card{background:radial-gradient(120% 80% at 50% 0%,var(--bg1) 0%,var(--bg0) 65%);border-radius:28px;overflow:hidden;border:1px solid rgba(var(--ov),.06);color:var(--txt);font-family:Inter,var(--ha-font-family-body,system-ui),sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{padding:22px;position:relative;transform-origin:0 0;box-sizing:border-box}
@@ -540,14 +540,14 @@ class EnergyCockpitFlowCard extends HTMLElement {
     void find; void ids;
     return {};
   }
-  static getConfigElement() { return document.createElement('energy-cockpit-flow-card-editor'); }
+  static getConfigElement() { return document.createElement('energy-cockpit-wekog-flow-card-editor'); }
   setConfig(config) {
-    WD.applyTheme(this, config, this._hass);
+    ECW_WD.applyTheme(this, config, this._hass);
     const gridSet = (g) => !!(g && (g.entity || g.power_import || g.power_export));
     if (!config || ((!config.pv || !config.pv.entity) && !gridSet(config.grid))) {
       // Noch nicht eingerichtet: Hinweisfläche statt Fehlermeldung, der Assistent im Editor hilft weiter
       this._c = null;
-      this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Energiefluss</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
+      this.shadowRoot.innerHTML = '<style>' + ECW_WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Energiefluss</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
       return;
     }
     this._c = JSON.parse(JSON.stringify(config));
@@ -555,7 +555,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     // Für Tippen (Verlauf) und alle Stellen, die nur nach grid.entity fragen, gilt der Bezugssensor als Netz-Sensor
     const gc = this._c.grid;
     if (gc && typeof gc === 'object' && !gc.entity && (gc.power_import || gc.power_export)) { gc._split = true; gc.entity = gc.power_import || gc.power_export; }
-    this._dec = WD.decOf(this._c);
+    this._dec = ECW_WD.decOf(this._c);
     // consumer_groups_sort: leistung (#24): Geräte einer Gruppe nach aktueller Leistung, aktive oben. Reihenfolge je Gruppe merken
     this._gSort = this._c.consumer_groups_sort === 'leistung' || this._c.consumer_groups_sort === 'power';
     this._gOrd = {}; this._gSortT = 0;
@@ -583,7 +583,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._via2 = this._c.pv2 && this._c.pv2.entity && tb >= 1 && bl[tb - 1] && bl[tb - 1].power_out && !(this._via && tb === 1) ? tb - 1 : -1;
     if (this._via2 >= 0) bl[this._via2].behind_meter = true;
     this._s3d = this._c.style === '3d';
-    const pf = WD.palFor(this._c.colors);
+    const pf = ECW_WD.palFor(this._c.colors);
     this._pal = pf.pal; this._palSet = pf.set;
     // text_size als Zahl (z. B. 2): Faktor fuer alle Texte und die Zahlen in den Kacheln. gross/sehr_gross bleiben wie bisher
     const tsn = parseFloat(String(this._c.text_size).replace(',', '.'));
@@ -632,16 +632,16 @@ class EnergyCockpitFlowCard extends HTMLElement {
   set hass(h) {
     this._hNext = h;
     if (this._hT) return;
-    const wait = (this._upMs || (WD.flowUpdateMs === undefined ? 1000 : WD.flowUpdateMs)) - (Date.now() - (this._hLast || 0));
+    const wait = (this._upMs || (ECW_WD.flowUpdateMs === undefined ? 1000 : ECW_WD.flowUpdateMs)) - (Date.now() - (this._hLast || 0));
     if (wait > 0) { this._hT = setTimeout(() => { this._hT = null; this._applyHass(this._hNext); }, wait); return; }
     this._applyHass(h);
   }
   _applyHass(h) {
     this._hLast = Date.now();
-      WD.applyTheme(this, null, h);
+      ECW_WD.applyTheme(this, null, h);
     setLocale(h, this._c);
     // Sprache aus Home Assistant erst jetzt bekannt: statische Texte neu aufbauen
-    if (this._c && this._bl !== WD.state.lang) this._build();
+    if (this._c && this._bl !== ECW_WD.state.lang) this._build();
     this._hass = h;
     // #80: Erst mit hass ist die Einheit von pv.forecast bekannt; passt die Anordnung nicht, neu aufbauen
     if (this._c && this._fsw !== undefined && this._fcSwap() !== this._fsw) this._build();
@@ -691,7 +691,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       const s = new Date(now); s.setHours(0, 0, 0, 0);
       const sum = (r, list) => { const t = {}; list.forEach((id) => { const rows = (r && r[id]) || []; t[id] = rows.length ? rows.reduce((a, x) => a + (x.change > 0 ? x.change : 0), 0) : null; }); return t; };
       const q = (list, extra) => (list.length ? h.callWS(Object.assign({ type: 'recorder/statistics_during_period', start_time: s.toISOString(), period: '5minute', statistic_ids: list, types: ['change'] }, extra)) : Promise.resolve({}));
-      const [r, rv] = await Promise.all([q(ids, WD.statUnits(c)), q(vids, {})]);
+      const [r, rv] = await Promise.all([q(ids, ECW_WD.statUnits(c)), q(vids, {})]);
       this._dTot = sum(r, ids); this._dTotV = sum(rv, vids); this._dErr = false;
     } catch (e) { this._dErr = true; }
     this._dDay = day; this._dLoaded = Date.now(); this._dLoading = false;
@@ -715,7 +715,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       }).filter(Boolean);
       this._wLoaded = Date.now();
     } catch (err) {
-      console.warn('energy-cockpit-flow-card: waste', err);
+      console.warn('energy-cockpit-wekog-flow-card: waste', err);
       this._wLoaded = Date.now() - 25 * 60 * 1000;
     }
     this._wLoading = false;
@@ -756,7 +756,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     this._skyKey = key; this._skyMin = minute;
     const tod = (v) => { const d = new Date(v); return v && !isNaN(d) ? d.getHours() + d.getMinutes() / 60 : null; };
     const sr = tod(sa.next_rising), ss = tod(sa.next_setting);
-    const fmtT = (x) => { let hh = Math.floor(x), mm = Math.round((x - hh) * 60); if (mm === 60) { hh += 1; mm = 0; } return WD.hhmm(new Date(2000, 0, 1, hh, mm)); };
+    const fmtT = (x) => { let hh = Math.floor(x), mm = Math.round((x - hh) * 60); if (mm === 60) { hh += 1; mm = 0; } return ECW_WD.hhmm(new Date(2000, 0, 1, hh, mm)); };
     const COL = { sunny: '#ffc93d', 'clear-night': '#3a4a7a', partlycloudy: 'linear-gradient(#ffc93d 50%,#8d9ab3 50%)', cloudy: '#8d9ab3', fog: '#b7c0cf', rainy: '#4f86d9', pouring: '#2f63c4', snowy: '#cfe3ff', 'snowy-rainy': 'linear-gradient(#cfe3ff 50%,#4f86d9 50%)', lightning: '#8b6fd6', 'lightning-rainy': '#8b6fd6', hail: '#9fc3e8', windy: '#7f95b3', 'windy-variant': '#7f95b3', exceptional: '#e07a5f' };
     const lab = (cnd) => { const k = 'sky.' + cnd, v = T(k); return v === k ? String(cnd || '') : v; };
     const today = now.toDateString(), byHour = {};
@@ -785,7 +785,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const nextH = (this._skyFc || []).filter((f) => new Date(f.datetime) > new Date(now.getTime() - 36e5)).slice(0, 6);
     const rows = nextH.map((f) => {
       const d = new Date(f.datetime), pr = parseFloat(f.precipitation), p = pr > 0 ? ` · ${nf(pr, 1)} mm` : '';
-      return `<span><span class="ht">${WD.hhmm(d)}</span><span><b>${isNaN(parseFloat(f.temperature)) ? '' : nf(parseFloat(f.temperature), 0) + '°'}</b> ${esc(lab(f.condition))}${p}</span></span>`;
+      return `<span><span class="ht">${ECW_WD.hhmm(d)}</span><span><b>${isNaN(parseFloat(f.temperature)) ? '' : nf(parseFloat(f.temperature), 0) + '°'}</b> ${esc(lab(f.condition))}${p}</span></span>`;
     }).join('');
     this._$('.sky-det').innerHTML = bits.join(' &nbsp;·&nbsp; ') + (rows ? `<div class="g">${rows}</div>` : (hasFc ? '' : `<div>${T('sky.nofc')}</div>`));
     el.hidden = false;
@@ -876,7 +876,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const items = (this._wyItems || []).filter((x) => x.w >= 5).slice().sort((a, b) => b.w - a.w);
     const known = (this._wyItems || []).reduce((a, x) => a + x.w, 0);
     const rest = Math.max(0, y.home - known - y.bmChg);
-    const now = new Date(), clk = WD.hhmm(now);
+    const now = new Date(), clk = ECW_WD.hhmm(now);
     const rowsHtml = (rows) => { const max = Math.max(1, ...rows.map((r) => r.w)); return rows.map((r) => `<div class="wr"><span class="wn">${esc(r.n)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="wbar"><i style="width:${Math.max(2, Math.round(r.w / max * 100))}%;background:${r.c}"></i></span><span class="wv">${fW(r.w)}</span></div>`).join(''); };
     const col = (x, d) => `rgb(${rgb(x, d)})`;
     const hint = (q, txt, cls) => (txt ? `<div class="wh${cls ? ' ' + cls : ''}"><b>${q}</b><span>${txt}</span></div>` : '');
@@ -885,7 +885,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sunSt = h.states['sun.sun'], night = sunSt && sunSt.state === 'below_horizon';
     const wxId = this._skyEnt(), wx = wxId && h.states[wxId];
     const fcT = this._fcSum('forecast_tomorrow');
-    const fmtT = (v) => { const d = new Date(v); return isNaN(d) ? '' : WD.hhmm(d); };
+    const fmtT = (v) => { const d = new Date(v); return isNaN(d) ? '' : ECW_WD.hhmm(d); };
     const consRows = () => {
       const r = items.map((x) => ({ n: x.n, w: x.w, c: col(x.c, '167,139,250'), sub: x.top ? T('why.top', { n: x.top.n, w: fW(x.top.w) }) : '' }));
       if (y.bmChg > TH) r.push({ n: T('why.bm'), w: y.bmChg, c: `rgb(${PAL.chg})` });
@@ -963,7 +963,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
   }
   // --- Warum? fuer Solar und Batterie (#50): derselbe Dialog wie am Netz, regelbasiert aus den Werten der Karte
   _whyFrame(title, sub, rows, hints) {
-    const fW = (v) => this._fW(v), clk = WD.hhmm(new Date());
+    const fW = (v) => this._fW(v), clk = ECW_WD.hhmm(new Date());
     const max = Math.max(1, ...rows.map((r) => r.w));
     const rowsHtml = rows.map((r) => `<div class="wr"><span class="wn">${esc(r.n)}</span><span class="wbar"><i style="width:${Math.max(2, Math.round(r.w / max * 100))}%;background:${r.c}"></i></span><span class="wv">${fW(r.w)}</span></div>`).join('');
     return `<div class="d-hd"><span class="d-name">${esc(title)}</span><button class="d-x" aria-label="${T('close')}">×</button></div><div class="wb"><div class="wsub">${esc(T('why.asof', { t: clk }))}${sub ? ' · ' + esc(sub) : ''}</div>${rowsHtml}${hints}</div>`;
@@ -974,7 +974,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const bats = y.bats || [], pv = y.pv || 0;
     const sunSt = h.states['sun.sun'], night = sunSt && sunSt.state === 'below_horizon';
     const wxId = this._skyEnt(), wx = wxId && h.states[wxId];
-    const fmtT = (v) => { const d = new Date(v); return isNaN(d) ? '' : WD.hhmm(d); };
+    const fmtT = (v) => { const d = new Date(v); return isNaN(d) ? '' : ECW_WD.hhmm(d); };
     const chg = bats.reduce((a, x) => a + Math.max(0, x.p || 0), 0);
     const toBat = Math.min(chg, Math.max(0, pv - y.pvHome)), toGrid = Math.max(0, Math.min(y.gExp, pv - y.pvHome - toBat));
     const rows = [];
@@ -1120,7 +1120,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
   }
   _clock() {
     const el = this._$('.clock');
-    if (el && this._c.show_clock !== false) el.textContent = WD.hhmm(new Date());
+    if (el && this._c.show_clock !== false) el.textContent = ECW_WD.hhmm(new Date());
   }
 
   // Eigene Farben (colors) gelten nur waehrend _build und _update dieser Karte, danach steht die Standardpalette wieder
@@ -1135,7 +1135,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
   _build0() {
     this._xtC = [];
     const c = this._c;
-    this._bl = WD.state.lang;
+    this._bl = ECW_WD.state.lang;
     if (c.grid2 && c.consumers[0] && c.consumers[0]._g2) c.consumers[0].name = c.grid2.name || T('flow.grid2');
     // Nach dem Laden der Schrift und nach der Anlaufzeit einmal sicher neu einpassen, auch wenn der Maßstab gerade gehalten wird
     const refit = () => { this._forceFit = true; this._schedLayout(); };
@@ -1285,7 +1285,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (c.autarky_today !== false && ((c.pv && c.pv.daily) || (c.pv2 && c.pv2.daily)) && c.grid && c.grid.daily_import) stats += d('aut', T('stat.aut'), PAL.home);
 
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
-    <ha-card><div class="wrap${this._mode ? ' ' + this._mode : ''}${cmp ? ' cmp' : ''}${this._s3d ? ' s3d' : ''}${sam ? ' sam-on' : ''}${c.text_size === 'gross' ? ' ts-l' : c.text_size === 'sehr_gross' ? ' ts-xl' : ((this._lsn || this._tsn) > 1.2 ? ' ts-l' : '')}${c.animations === 'always' || c.animations === 'immer' ? ' anim-on' : this._animOff() ? ' anim-off' : ''}${this._vis === false ? ' ec-paused' : ''}"${(this._s3d && WD.D3.roof(c.roof_color)) || this._tsn || this._lsn || this._hsn || this._hls || this._hps || this._palSet ? ` style="${(this._s3d && WD.D3.roof(c.roof_color)) || ''}${this._lsn || this._tsn ? `--ts:${this._lsn || this._tsn};` : ''}${this._tsn ? `--vs:${this._tsn};` : ''}${this._hsn ? `--hs:${this._hsn};` : ''}${this._hls ? `--hls:${this._hls};` : ''}${this._hps ? `--hps:${this._hps};` : ''}${this._palSet ? `--pv:${PAL.pv};--imp:${PAL.imp};--exp:${PAL.exp};--bat:${PAL.bat};--home:${PAL.home};` : ''}"` : ''}>
+    <ha-card><div class="wrap${this._mode ? ' ' + this._mode : ''}${cmp ? ' cmp' : ''}${this._s3d ? ' s3d' : ''}${sam ? ' sam-on' : ''}${c.text_size === 'gross' ? ' ts-l' : c.text_size === 'sehr_gross' ? ' ts-xl' : ((this._lsn || this._tsn) > 1.2 ? ' ts-l' : '')}${c.animations === 'always' || c.animations === 'immer' ? ' anim-on' : this._animOff() ? ' anim-off' : ''}${this._vis === false ? ' ec-paused' : ''}"${(this._s3d && ECW_WD.D3.roof(c.roof_color)) || this._tsn || this._lsn || this._hsn || this._hls || this._hps || this._palSet ? ` style="${(this._s3d && ECW_WD.D3.roof(c.roof_color)) || ''}${this._lsn || this._tsn ? `--ts:${this._lsn || this._tsn};` : ''}${this._tsn ? `--vs:${this._tsn};` : ''}${this._hsn ? `--hs:${this._hsn};` : ''}${this._hls ? `--hls:${this._hls};` : ''}${this._hps ? `--hps:${this._hps};` : ''}${this._palSet ? `--pv:${PAL.pv};--imp:${PAL.imp};--exp:${PAL.exp};--bat:${PAL.bat};--home:${PAL.home};` : ''}"` : ''}>
       <header>
         <div class="title"><span class="live"></span>${esc(c.title || T('flow.title'))}<span class="clock"></span></div>
         <div class="pill ka"></div>
@@ -1515,11 +1515,11 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const sr = st.getBoundingClientRect();
     const hr = hub.getBoundingClientRect();
     const cx = (hr.left + hr.width / 2 - sr.left) / k0;
-    // 3D: Der Ring liegt als Ellipse am Boden, sein Mittelpunkt sitzt am unteren Rand der Zeichnung (Maße aus WD.D3.ring)
-    const rs = this._s3d ? hr.width / WD.D3.ring.w / k0 : 0;
-    const cy = this._s3d ? (hr.bottom - sr.top) / k0 - WD.D3.ring.bottom * rs : (hr.top + hr.height / 2 - sr.top) / k0;
-    const R = this._s3d ? WD.D3.ring.rx * rs : hr.width * 0.465 / k0;
-    const Ry = this._s3d ? WD.D3.ring.ry * rs : R;
+    // 3D: Der Ring liegt als Ellipse am Boden, sein Mittelpunkt sitzt am unteren Rand der Zeichnung (Maße aus ECW_WD.D3.ring)
+    const rs = this._s3d ? hr.width / ECW_WD.D3.ring.w / k0 : 0;
+    const cy = this._s3d ? (hr.bottom - sr.top) / k0 - ECW_WD.D3.ring.bottom * rs : (hr.top + hr.height / 2 - sr.top) / k0;
+    const R = this._s3d ? ECW_WD.D3.ring.rx * rs : hr.width * 0.465 / k0;
+    const Ry = this._s3d ? ECW_WD.D3.ring.ry * rs : R;
     // 3D: Die Kacheln neben dem Haus reichen unter den Ring, Linien zu den Verbrauchern müssen unter ihnen durch
     const walls = this._s3d ? [...this.shadowRoot.querySelectorAll('[data-k]')].filter((e) => /^(pv2?|grid|bat\d*)$/.test(e.dataset.k) && e.offsetParent).map((e) => e.getBoundingClientRect()).map((b) => ({ l: (b.left - sr.left) / k0, r: (b.right - sr.left) / k0, b: (b.bottom - sr.top) / k0 })) : [];
     for (const L of this._links) {
@@ -1847,7 +1847,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
   }
   // 3D-Objekte: nur neu zeichnen, wenn sich die gerundeten Werte ändern
   _draw3d(v) {
-    const D3 = WD.D3, c = this._c, large = !this._cmp, q = (w) => (w === null || w === undefined ? 'x' : Math.round(w / (Math.abs(w) < 200 ? 5 : 25)));
+    const D3 = ECW_WD.D3, c = this._c, large = !this._cmp, q = (w) => (w === null || w === undefined ? 'x' : Math.round(w / (Math.abs(w) < 200 ? 5 : 25)));
     const put = (k, key, fn) => {
       const el = this._$(`[data-o="${k}"]`);
       if (!el || this._3k[k] === key) return;
@@ -1911,7 +1911,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     if (!el) return;
     const sc = c.surplus || {}, gc = c.grid_alert || {};
     const now = Date.now();
-    const price = WD.priceNow(h, c, null), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0);
+    const price = ECW_WD.priceNow(h, c, null), feed = ECW_WD.price(h, c.feed_in, c.feed_in_ct, 0);
     // #182: threshold 0 heißt „immer, sobald etwas fließt“ (vorher wurde 0 zu 1000 bzw. 1500)
     const thr = (v, d) => { const n = parseFloat(String(v === undefined || v === null ? '' : v).replace(',', '.')); return isNaN(n) || n < 0 ? d : n; };
     const thrS = thr(sc.threshold, 1500), thrG = thr(gc.threshold, 1000);
@@ -2080,12 +2080,12 @@ class EnergyCockpitFlowCard extends HTMLElement {
 
   // price_chart (#110): abgeschlossene Stunden von heute einmal je Stunde aus der Statistik, neu zeichnen bei neuem Preis, neuer Stunde oder nach einer Minute
   _pcTick(h) {
-    const st = h && h.states && h.states[this._pcId], now = new Date(), hr = WD.hourKey(now.getTime());
+    const st = h && h.states && h.states[this._pcId], now = new Date(), hr = ECW_WD.hourKey(now.getTime());
     if (hr !== this._pcHr) {
       this._pcHr = hr;
       const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       Promise.resolve(h.callWS({ type: 'recorder/statistics_during_period', start_time: d0.toISOString(), period: 'hour', statistic_ids: [this._pcId], types: ['mean'] }))
-        .then((r) => { const o = {}; ((r && r[this._pcId]) || []).forEach((x) => { if (typeof x.mean === 'number') o[WD.hourKey(typeof x.start === 'number' ? x.start : Date.parse(x.start))] = x.mean; }); this._pcM = o; this._pcAt = 0; this._pcDraw(); })
+        .then((r) => { const o = {}; ((r && r[this._pcId]) || []).forEach((x) => { if (typeof x.mean === 'number') o[ECW_WD.hourKey(typeof x.start === 'number' ? x.start : Date.parse(x.start))] = x.mean; }); this._pcM = o; this._pcAt = 0; this._pcDraw(); })
         .catch(() => {});
     }
     const sig = st ? st.state + '|' + st.last_updated : '';
@@ -2096,7 +2096,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
     const el = this.shadowRoot && this.shadowRoot.querySelector('.pchart');
     if (!el) return;
     this._pcAt = Date.now();
-    const r = WD.priceStrip(this._hass, this._pcId, this._pcM);
+    const r = ECW_WD.priceStrip(this._hass, this._pcId, this._pcM);
     el.hidden = !r;
     if (!r) return;
     el.querySelector('.pc-h').innerHTML = r.head;
@@ -2387,7 +2387,7 @@ class EnergyCockpitFlowCard extends HTMLElement {
       // show_cost_rate (optional, #173): Kosten des Netzbezugs und Erlös der Einspeisung in Euro pro Stunde, aus Leistung mal Preis
       const costOn = c.show_cost_rate === true, g = [];
       if (costOn) {
-        const gp = WD.priceNow(h, c, null), fp = WD.price(h, c.feed_in, c.feed_in_ct, 0);
+        const gp = ECW_WD.priceNow(h, c, null), fp = ECW_WD.price(h, c.feed_in, c.feed_in_ct, 0);
         if (on && imp && gp > 0) g.push(row(T('cost.rate.cost'), `${nf(Math.abs(grid) / 1000 * gp, 2)} ${cur()}/h`));
         else if (on && !imp && fp > 0) g.push(row(T('cost.rate.earn'), `+${nf(Math.abs(grid) / 1000 * fp, 2)} ${cur()}/h`));
         this._set('.core .hub-cost', gImp > TH && gp > 0 ? `${nf(gImp / 1000 * gp, 2)} ${cur()}/h` : '');
@@ -2542,9 +2542,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
       if (x.entity) {
         const p = this._cw(x), on = (p || 0) > onW(x);
         // grid2: Kosten pro Stunde mit dem eigenen Preis
-        if (x._g2 && on) { const pr = WD.price(h, c.grid2.price, c.grid2.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
+        if (x._g2 && on) { const pr = ECW_WD.price(h, c.grid2.price, c.grid2.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         // eigener Preis je Verbraucher (optional): price (Sensor, Euro pro kWh) oder price_ct (Cent pro kWh), zum Beispiel ein Wärmepumpentarif. Ein eigener Zusatzwert (secondary) hat Vorrang
-        else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
+        else if (!x._g2 && !secTxt && on && (x.price || typeof x.price_ct === 'number')) { const pr = ECW_WD.price(h, x.price, x.price_ct, 0); if (pr > 0) secTxt = `${nf(p / 1000 * pr, 2)} ${cur()}/h`; }
         sumAll += p || 0;
         pw[i] = p || 0;
         if (this._hzOn()) this._hz('c' + i, p === null || p <= onW(x));
@@ -2723,9 +2723,9 @@ class EnergyCockpitFlowCard extends HTMLElement {
   }
 }
 
-if (!customElements.get('energy-cockpit-flow-card')) {
-  customElements.define('energy-cockpit-flow-card', EnergyCockpitFlowCard);
+if (!customElements.get('energy-cockpit-wekog-flow-card')) {
+  customElements.define('energy-cockpit-wekog-flow-card', EnergyCockpitFlowCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: 'energy-cockpit-flow-card', name: 'energy-cockpit Energiefluss', description: 'Animierter Energiefluss (PV, Netz, Batterie, Verbraucher)', preview: true });
+  window.customCards.push({ type: 'energy-cockpit-wekog-flow-card', name: 'Energy-Cockpit (wekog) Energiefluss', description: 'Animierter Energiefluss (PV, Netz, Batterie, Verbraucher)', preview: true });
 }
 })();

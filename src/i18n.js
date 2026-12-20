@@ -26,19 +26,19 @@
     nl: {},
   };
   // T('key', { n: 5 }) ersetzt {n}; fehlende Übersetzungen fallen auf Deutsch zurück.
-  WD.T = (k, vars) => {
-    let s = (L[WD.state.lang] && L[WD.state.lang][k]) || L.de[k] || k;
+  ECW_WD.T = (k, vars) => {
+    let s = (L[ECW_WD.state.lang] && L[ECW_WD.state.lang][k]) || L.de[k] || k;
     if (vars) Object.keys(vars).forEach((v) => { s = s.split('{' + v + '}').join(vars[v]); });
     return s;
   };
-  WD.addStrings = (de) => { Object.assign(L.de, de); };
-  WD.addTranslations = (language, strings) => {
+  ECW_WD.addStrings = (de) => { Object.assign(L.de, de); };
+  ECW_WD.addTranslations = (language, strings) => {
     if (!L[language]) L[language] = {};
     Object.assign(L[language], strings);
   };
-  WD.fDur = (hrs) => {
+  ECW_WD.fDur = (hrs) => {
     if (!isFinite(hrs) || hrs <= 0) return '';
-    if (hrs > 48) return WD.T('dur.2days');
+    if (hrs > 48) return ECW_WD.T('dur.2days');
     const m = Math.round(hrs * 60), hh = Math.floor(m / 60), mm = m % 60;
     return hh ? `${hh} h ${String(mm).padStart(2, '0')} min` : `${mm} min`;
   };

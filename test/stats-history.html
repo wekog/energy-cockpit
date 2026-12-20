@@ -2,7 +2,7 @@
 <style>body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:1000px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
 <script>window.requestAnimationFrame=(f)=>setTimeout(()=>f(performance.now()+100000),0);</script>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 /* 0.49.12 (#95): Dieser und der letzte Monat zuerst, alles davor im Hintergrund und danach aus dem Browser-Speicher. Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
@@ -22,7 +22,7 @@ const hass=()=>({states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':
    r[id]=rows;});return r;}});
 const cfg={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30,feed_in_ct:8,investment_eur:20000,budget_kwh:3000,long_term:true,cost_consumers:[{name:'WP',energy:'sensor.wp'}]};
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
-const mount=(h,c=cfg)=>{const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(c);host.appendChild(e);e.hass=h;return e;};
+const mount=(h,c=cfg)=>{const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-stats-card');e.setConfig(c);host.appendChild(e);e.hass=h;return e;};
 const done=async(e)=>{for(let i=0;i<300&&(e._loading||!e._loaded);i++)await wait(100);await wait(50);};
 const txt=(e,s)=>{const x=e.shadowRoot.querySelector(s);return !x||getComputedStyle(x).display==='none'?'':x.textContent.replace(/\s+/g,' ').trim();};
 const tab=async(e,p)=>{e.shadowRoot.querySelector('.tab[data-p="'+p+'"]').click();await wait(100);};
@@ -46,8 +46,8 @@ async function run(){
   ok('danach: Diagramm ohne Hinweis, Budget sichtbar',!e.shadowRoot.querySelector('.chart').classList.contains('wait')&&txt(e,'.bud')!=='');
   const full=await all(e);
   ok('danach: nirgends mehr "lädt"',!/lädt|Wird geladen/.test(full));
-  ok('Browser-Speicher gefüllt',Object.keys(localStorage).filter((k)=>k.startsWith('ecs:')).length>=2,Object.keys(localStorage).length);
-  ok('Schlüssel tragen die Kartenversion',Object.keys(localStorage).every((k)=>!k.startsWith('ecs:')||/^ecs:\d+\.\d+\.\d+(-[a-z0-9.]+)?:/.test(k)),Object.keys(localStorage)[0]);
+  ok('Browser-Speicher gefüllt',Object.keys(localStorage).filter((k)=>k.startsWith('ecw-stats:')).length>=2,Object.keys(localStorage).length);
+  ok('Schlüssel tragen die Kartenversion',Object.keys(localStorage).every((k)=>!k.startsWith('ecw-stats:')||/^ecw-stats:\d+\.\d+\.\d+(-[a-z0-9.]+)?:/.test(k)),Object.keys(localStorage)[0]);
 
   /* wie nach einem Neustart der App: neue Verbindung, Arbeitsspeicher leer */
   calls=[];e=mount(hass());await wait(1500);
@@ -57,7 +57,7 @@ async function run(){
   ok('Neustart: alle Werte wie nach dem vollen Laden',again===full,again===full?'':again.slice(0,200));
 
   /* gemerkter Stand von gestern: sofort verwenden, im Hintergrund erneuern */
-  Object.keys(localStorage).forEach((k)=>{if(!k.startsWith('ecs:'))return;const v=JSON.parse(localStorage.getItem(k));v.at-=864e5;localStorage.setItem(k,JSON.stringify(v));});
+  Object.keys(localStorage).forEach((k)=>{if(!k.startsWith('ecw-stats:'))return;const v=JSON.parse(localStorage.getItem(k));v.at-=864e5;localStorage.setItem(k,JSON.stringify(v));});
   calls=[];e=mount(hass());await wait(1500);
   ok('Stand von gestern: Jahr sofort da',(await all(e))===full);
   ok('Stand von gestern: wird im Hintergrund erneuert',calls.some((c)=>c.old)&&e._loading,calls.filter((c)=>c.old).length);

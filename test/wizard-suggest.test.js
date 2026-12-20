@@ -10,10 +10,10 @@ const context = vm.createContext({ window: { addEventListener() {} }, document: 
 const load = (f) => vm.runInContext(readFileSync(path.join(root, f), 'utf8'), context, { filename: f });
 load('src/german-time.js');
 load('src/common.js');
-vm.runInContext('globalThis.WD = WD', context);
+vm.runInContext('globalThis.ECW_WD = ECW_WD', context);
 load('src/i18n.js');
 load('src/wizard.js');
-const fits = (field, name) => context.WD.wizardFits({ id: 'sensor.' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name }, field.trim());
+const fits = (field, name) => context.ECW_WD.wizardFits({ id: 'sensor.' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name }, field.trim());
 
 const CASES = {
   'pv.entity': { yes: ['Inverter Eingangsleistung', 'SolarNet PV Power', 'Balkonkraftwerk Power', 'SolarEdge Current Power', 'PV Leistung', 'Wechselrichter Leistung'],

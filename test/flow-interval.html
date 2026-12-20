@@ -2,14 +2,14 @@
 <title>energy-cockpit update_interval (#158)</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:900px;margin:0 auto}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 /* #158: update_interval drosselt das Neuzeichnen. Sensoren ändern sich 5x je Sekunde, gezählt wird, wie oft die Karte neu rechnet. Aufruf: ?test=1 */
 const P=new URLSearchParams(location.search);
 const S=(v)=>({state:String(v),attributes:{unit_of_measurement:'W'},last_updated:'x'});
 const mk=(i)=>({states:{'sensor.pv':S(1000+i),'sensor.grid':S(200+i)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})});
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
-async function count(cfg){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(cfg);host.appendChild(e);
+async function count(cfg){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(cfg);host.appendChild(e);
   let n=0;const orig=e._applyHass.bind(e);e._applyHass=(h)=>{n++;orig(h);};
   for(let i=0;i<30;i++){e.hass=mk(i);await new Promise(r=>setTimeout(r,200));}
   await new Promise(r=>setTimeout(r,300));return n;}

@@ -2,7 +2,7 @@
 <title>energy-cockpit Haus-Symbol im Ring (home_icon_color) Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #93: Das Haus-Symbol im Ring steht in einer abgerundeten Kachel; mit home_icon_color: autarkie ist es grün bei 100 % Autarkie,
    gelb von 50 bis 99 %, rot darunter. Ohne die Option bleibt es türkis. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?aut=100|70|20) */
@@ -10,7 +10,7 @@ const P=new URLSearchParams(location.search);
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
 const hassFor=(grid,home)=>({states:{'sensor.pv':S(1000),'sensor.grid':S(grid),'sensor.home':S(home)},language:'de',locale:{language:'de'},config:{currency:'EUR'}});
 const cfg=(o)=>Object.assign({pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},home:{entity:'sensor.home'}},o||{});
-function mount(c,h,w){const host=document.getElementById('host');host.style.width=(w||800)+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+function mount(c,h,w){const host=document.getElementById('host');host.style.width=(w||800)+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const col=(e)=>getComputedStyle(q(e,'.core .hico')).color;

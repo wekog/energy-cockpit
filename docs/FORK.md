@@ -1,10 +1,27 @@
 # Fork: deutsche Zeit und Ferraris-Bilanz
 
-Dieser Fork basiert auf msucimaker3112/energy-cockpit v0.49.22. Die ursprüngliche MIT-Lizenz und Autorenhinweise bleiben erhalten.
+Dieser Teststand basiert auf dem Original msucimaker3112/energy-cockpit v0.52.1. Die ursprüngliche MIT-Lizenz und Autorenhinweise bleiben erhalten.
 
 ## Installation
 
-Im Home-Assistant-Marketplace/HACS das benutzerdefinierte Repository `wekog/energy-cockpit` als Dashboard-Karte hinzufügen und dessen Release installieren. Original und Fork verwenden denselben Dateinamen und dieselben Kartennamen: nur eine Variante installieren. Nach dem Wechsel Browser neu laden. Bestehende Dashboard-Konfigurationen werden durch die Installation nicht ersetzt.
+Dieser Branch ist ein Teststand, kein HACS-Release. Das Bundle heißt `energy-cockpit-wekog.js`; der Fork registriert keine Aliasnamen des Originals. Dadurch kann das Original seine bisherigen Kartentypen behalten.
+
+### Bestehendes Dashboard migrieren
+
+1. Dashboard-Konfiguration und Ressourcenliste sichern. Zuerst eine Kopie des Dashboards verwenden.
+2. Für den Test das gebaute Fork-Bundle getrennt als JavaScript-Modul laden. Bei manueller Ablage unter `www` ist die URL beispielsweise `/local/energy-cockpit-wekog.js`. Die Ressource des Originals unverändert lassen. Ist die alte Fork-Ressource noch aktiv, nur diese entfernen, damit sie sich nicht als Original registriert.
+3. In der Dashboard-Kopie nur die `type:`-Werte der **Fork-Karten** ändern. Entitäten und alle anderen Einstellungen beibehalten:
+
+| Alt | Neu |
+| --- | --- |
+| `custom:energy-cockpit-flow-card` | `custom:energy-cockpit-wekog-flow-card` |
+| `custom:energy-cockpit-devices-card` | `custom:energy-cockpit-wekog-devices-card` |
+| `custom:energy-cockpit-room-card` | `custom:energy-cockpit-wekog-room-card` |
+| `custom:energy-cockpit-stats-card` | `custom:energy-cockpit-wekog-stats-card` |
+| `custom:energy-cockpit-ferraris-card` | `custom:energy-cockpit-wekog-ferraris-card` |
+
+4. Browser neu laden und Karten sowie Editoren in der Kopie prüfen. Die lokale Periodenauswahl und Karten-Caches beginnen im Fork neu; die Messhistorie in Home Assistant bleibt unverändert.
+5. Rückweg: Gesicherte Dashboard-Konfiguration und vorherige Ressourcen wiederherstellen, zum bisherigen Fork-Release zurückgehen und den Browser neu laden. Alte Fork- und Originalressource nicht gleichzeitig laden.
 
 ## Feste deutsche Zeit
 
@@ -13,7 +30,7 @@ Kalendertage, Zeitbeschriftungen und Statistikabfragen der Karten verwenden `Eur
 ## Zusätzliche Karte
 
 ```yaml
-type: custom:energy-cockpit-ferraris-card
+type: custom:energy-cockpit-wekog-ferraris-card
 title: Ferraris-Bilanz
 grid_import_total: sensor.netzbezug_gesamt
 grid_export_total: sensor.einspeisung_gesamt
@@ -50,6 +67,6 @@ Neue Geräte werden ab ihren vorhandenen Statistikdaten mitgerechnet. Optional b
 
 ## Entwicklerupdates übernehmen
 
-Das Original bleibt als Git-Remote `upstream` bestehen. Vor einer Übernahme neue Upstream-Commits in einem Arbeitsbranch zusammenführen, Konflikte in den fünf Karten/Common-Zeitadaptern, Editor-Kit und Build-Reihenfolge prüfen, anschließend `npm test`, `npm run build` und `npm run check` ausführen. Die eigenständigen Dateien `german-time.js`, `ferraris.js` und `ferraris-card.js` begrenzen die Eingriffe in den Originalcode. Erst nach Prüfung ein eigenes Release mit `dist/energy-cockpit.js` veröffentlichen und dieses in HA installieren.
+Das Original bleibt als Git-Remote `upstream` bestehen. Vor einer Übernahme neue Upstream-Commits in einem Arbeitsbranch zusammenführen, Konflikte in den fünf Karten/Common-Zeitadaptern, Editor-Kit und Build-Reihenfolge prüfen, anschließend `npm test`, `npm run build` und `npm run check` ausführen. Die eigenständigen Dateien `german-time.js`, `ferraris.js` und `ferraris-card.js` begrenzen die Eingriffe in den Originalcode. Erst nach Prüfung ein eigenes Release mit `dist/energy-cockpit-wekog.js` veröffentlichen und dieses in HA installieren.
 
 Die zusätzliche Bilanzkarte hat deutsche Beschriftungen. Die Übersetzungen der Originalkarten bleiben erhalten.

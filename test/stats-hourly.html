@@ -2,7 +2,7 @@
 <title>energy-cockpit Geldwerte je Stunde Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft hourly_pricing: Stromkosten, Solar-Ersparnis und Einspeiseerlös je Stunde mit dem Stundenmittel des Preis-Sensors (Zeittarif: nachts 6,6 ct, tags 35,45 ct).
    Heute 02 Uhr 10 kWh Bezug, 12 Uhr 1 kWh Bezug, 5 kWh PV, 2 kWh Einspeisung. Heutiger Preis 30 ct. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte */
@@ -32,7 +32,7 @@ const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.exp':S(136
   if(T.includes('mean')){ids.forEach(id=>{const x=(means[id]||[]).filter(([t])=>t>=from&&t<to).map(([t,v,lo,hi])=>Object.assign({start:t,mean:v},T.includes('min')&&lo!==undefined?{min:lo,max:hi}:{}));if(x.length)r[id]=x;});return r;}
   ids.forEach(id=>{const x=(hours[id]||[]).filter(([t])=>t>=from&&t<to).map(([t,v])=>({start:t,change:v}));if(x.length)r[id]=x;});return r;}};
 const base={title:'Statistik',pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',pv_today:'sensor.pvd',import_today:'sensor.impd',export_today:'sensor.expd',grid_price:'sensor.price',feed_in_ct:15,hourly_pricing:true};
-function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-wekog-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;
 const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};

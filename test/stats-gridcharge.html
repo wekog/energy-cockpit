@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>energy-cockpit Statistik: Netzladung der Batterie (#163)</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{padding:8px;font:14px monospace;white-space:pre-wrap}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* #163: Die Batterie lädt nachts aus dem Netz, tagsüber geht Solar direkt ins Haus. Donut und Verlauf müssen Solar direkt zeigen (Netzladung je Stunde gerechnet,
    nicht aus den Summen). Aufruf: ?p=month (Standard), ?p=day */
@@ -30,7 +30,7 @@ const cfg={pv_total:'sensor.pv_total',grid_import_total:'sensor.imp_total',grid_
 if(q.get('nohp'))delete cfg.hourly_pricing;
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
-  const h=document.getElementById('host'),card=document.createElement('energy-cockpit-stats-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;await wait(3500);
+  const h=document.getElementById('host'),card=document.createElement('energy-cockpit-wekog-stats-card');card.setConfig(cfg);h.appendChild(card);card.hass=hass;await wait(3500);
   // Erwartung aus denselben Stundenwerten: Zeitraum Monat ab 1., Woche ab Montag, Tag ab 0 Uhr
   const d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),w0=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-(d0.getDay()+6)%7),m0=new Date(y,now.getMonth(),1);
   const from=(P==='day'?d0:P==='week'?w0:m0).getTime();let pv=0,imp=0,chg=0,dis=0,gcH=0;

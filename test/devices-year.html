@@ -3,7 +3,7 @@
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}#host{width:600px}</style></head>
 <body><div id="host"></div><div id="res"></div>
 <script src="_icons.js"></script>
-<script>document.write('<script src="'+(new URLSearchParams(location.search).get('dist')||'../dist/energy-cockpit.js')+'"><\/script>');</script>
+<script>document.write('<script src="'+(new URLSearchParams(location.search).get('dist')||'../dist/energy-cockpit-wekog.js')+'"><\/script>');</script>
 <script src="_theme.js"></script>
 <script>
 /* #143: HA liefert für den ersten Abschnitt einer Abfrage mitunter den ganzen Zählerstand als "change".
@@ -24,8 +24,8 @@ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;
 const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
 async function run(){
-  try{localStorage.setItem('energy-cockpit-devices-period','year');}catch(e){}
-  const h=document.getElementById('host');const c=document.createElement('energy-cockpit-devices-card');
+  try{localStorage.setItem('energy-cockpit-wekog-devices-period','year');}catch(e){}
+  const h=document.getElementById('host');const c=document.createElement('energy-cockpit-wekog-devices-card');
   c.setConfig({home:'sensor.house',rooms:[{name:'Eins',devices:[{name:'Gerät',entity:'switch.a',power:'sensor.a_p',energy:'sensor.a_e'}]}]});h.appendChild(c);c.hass=hass;
   await wait(1500);
   const y=new Date(new Date().getFullYear(),0,1).getTime();

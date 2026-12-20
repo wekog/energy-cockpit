@@ -25,16 +25,16 @@ const context = vm.createContext({
 const load = (file) => vm.runInContext(readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 load('src/german-time.js');
 load('src/common.js');
-vm.runInContext('globalThis.WD = WD', context);
+vm.runInContext('globalThis.ECW_WD = ECW_WD', context);
 load('src/i18n.js');
 load('src/wizard.js');
 load('src/editor-kit.js');
 load('src/stats-editor.js');
-const { WD } = context;
+const { ECW_WD } = context;
 const plain = (o) => JSON.parse(JSON.stringify(o));
 
 test('baseload_avg_price is a dropdown with the simple and the import-weighted average', () => {
-  const f = WD.statsForm(), field = f.schema.find((s) => s.name === 'baseload_avg_price');
+  const f = ECW_WD.statsForm(), field = f.schema.find((s) => s.name === 'baseload_avg_price');
   assert.ok(field, 'field exists');
   assert.deepEqual(plain(field.selector.select.options.map((o) => o.value)), ['avg', 'import']);
   // direkt unter hourly_pricing, wie bisher
@@ -43,7 +43,7 @@ test('baseload_avg_price is a dropdown with the simple and the import-weighted a
 });
 
 test('baseload_avg_price: true in YAML shows as the simple average and is written back as boolean true', () => {
-  const f = WD.statsForm();
+  const f = ECW_WD.statsForm();
   assert.equal(f.toData({ type: 'x', baseload_avg_price: true }).baseload_avg_price, 'avg');
   const back = f.fromData({ type: 'x', baseload_avg_price: 'avg' });
   assert.equal(back.baseload_avg_price, true);
@@ -51,13 +51,13 @@ test('baseload_avg_price: true in YAML shows as the simple average and is writte
 });
 
 test('baseload_avg_price: import passes through unchanged in both directions', () => {
-  const f = WD.statsForm();
+  const f = ECW_WD.statsForm();
   assert.equal(f.toData({ baseload_avg_price: 'import' }).baseload_avg_price, 'import');
   assert.equal(f.fromData({ baseload_avg_price: 'import' }).baseload_avg_price, 'import');
 });
 
 test('clearing the dropdown removes baseload_avg_price, other values stay as written', () => {
-  const f = WD.statsForm();
+  const f = ECW_WD.statsForm();
   for (const v of ['', undefined, null]) assert.ok(!('baseload_avg_price' in f.fromData({ title: 'S', baseload_avg_price: v })), JSON.stringify(v));
   // Werte, die die Karte als "aus" behandelt, schreibt das Formular nicht um
   for (const v of [false, 'true', 1]) {
@@ -71,20 +71,20 @@ test('clearing the dropdown removes baseload_avg_price, other values stay as wri
 });
 
 test('baseload_import_entity: entity picker only when baseload_avg_price is import, right below it', () => {
-  const names = (c) => WD.statsForm(c).schema.map((s) => s.name);
+  const names = (c) => ECW_WD.statsForm(c).schema.map((s) => s.name);
   for (const c of [undefined, {}, { baseload_avg_price: true }, { baseload_avg_price: 'avg' }, { baseload_avg_price: false }, { baseload_avg_price: 'Import' }]) {
     assert.ok(!names(c).includes('baseload_import_entity'), JSON.stringify(c));
   }
   const n = names({ baseload_avg_price: 'import' }), i = n.indexOf('baseload_avg_price');
   assert.equal(n[i + 1], 'baseload_import_entity');
-  const field = WD.statsForm({ baseload_avg_price: 'import' }).schema[i + 1];
+  const field = ECW_WD.statsForm({ baseload_avg_price: 'import' }).schema[i + 1];
   assert.deepEqual(plain(field.selector), { entity: { domain: ['sensor'] } });
   // Formular baut nach jeder Änderung neu, damit das Feld erscheint und verschwindet
-  assert.equal(WD.statsForm().dynamic, true);
+  assert.equal(ECW_WD.statsForm().dynamic, true);
 });
 
 test('baseload_import_entity has a label and a helper text', () => {
-  const f = WD.statsForm({ baseload_avg_price: 'import' }), s = { name: 'baseload_import_entity' };
+  const f = ECW_WD.statsForm({ baseload_avg_price: 'import' }), s = { name: 'baseload_import_entity' };
   assert.notEqual(f.computeLabel(s), 'baseload_import_entity');
   assert.ok(f.computeHelper(s));
 });

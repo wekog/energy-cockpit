@@ -133,7 +133,7 @@
   const arr = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []));
 
   // Baut den Assistenten. opts: { steps, hass, config, onChange(config), done }
-  WD.createWizard = (opts) => {
+  ECW_WD.createWizard = (opts) => {
     const root = document.createElement('div');
     root.style.cssText = 'font:inherit;color:var(--primary-text-color,inherit)';
     let cfg = JSON.parse(JSON.stringify(opts.config || {}));
@@ -224,7 +224,7 @@
       if (f.help) wrap.appendChild(helpEl(f));
       const grid = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px');
       const cur = getPath(cfg, f.path) || 'dunkel';
-      const T = WD.THEMES;
+      const T = ECW_WD.THEMES;
       const mix = (a, b) => `linear-gradient(110deg,${a.bg1} 0 50%,${b.bg1} 50% 100%)`;
       ['dunkel', 'graphit', 'hell', 'warm', 'auto', 'ha'].forEach((k) => {
         const t = k === 'auto' ? { n: 'Automatisch', bg: mix(T.dunkel, T.hell), txt: '#8b97b3', dot: true } : Object.assign({ bg: T[k].bg1, dot: true }, T[k]);
@@ -425,8 +425,8 @@
     };
   };
 
-  WD.wizardList = list;
-  WD.toList = arr;
-  WD.wizardScore = score;
-  WD.wizardFits = fits;
+  ECW_WD.wizardList = list;
+  ECW_WD.toList = arr;
+  ECW_WD.wizardScore = score;
+  ECW_WD.wizardFits = fits;
 })();

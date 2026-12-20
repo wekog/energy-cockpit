@@ -2,7 +2,7 @@
 <title>energy-cockpit Gruppen sortieren, Dachfarbe, Nachkommastellen</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft consumer_groups_sort (#24), roof_color (#28) und decimals (#25) im Energiefluss. Aufruf: ?test=1&still=1
    Ohne test zeigt die Seite die Karte: &dach=anthrazit, &sort=1, &dec=2 */
@@ -14,7 +14,7 @@ const base={pv:{entity:'sensor.pv',daily:'sensor.dpv'},grid:{entity:'sensor.grid
 const st0={'sensor.pv':S(2345),'sensor.grid':S(200),'sensor.home':S(2545),'sensor.bat':S(0),'sensor.soc':S(60,'%'),'sensor.dpv':D(18.4),'sensor.dimp':D(1.25),'sensor.dexp':D(0),'sensor.dhome':D(19.65),
   'sensor.l':S(40),'sensor.tv':S(0),'sensor.k':S(90),'sensor.w':S(1800),'sensor.t':S(0)};
 const hassFor=(o)=>({states:Object.assign({},st0,o||{}),language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})});
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const t=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};

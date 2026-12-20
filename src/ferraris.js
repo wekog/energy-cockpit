@@ -1,6 +1,6 @@
 /* Reine Berechnungen. Zähler und Tarif stehen ausschließlich in der HA-Konfiguration. */
-const EC_FERRARIS = (() => {
-  const Date = EC_TIME.Date;
+const ECW_FERRARIS = (() => {
+  const Date = ECW_TIME.Date;
   const stamp = (v) => typeof v === 'number' ? v : Date.parse(v);
   const boundary = (year, month, day) => new Date(year, month - 1, Math.min(day, new Date(year, month, 0).getDate()));
   const windowFor = (period, now, month = 1, day = 1) => {

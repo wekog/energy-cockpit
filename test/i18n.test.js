@@ -29,14 +29,14 @@ const context = vm.createContext({
 const load = (file) => vm.runInContext(readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 load('src/german-time.js');
 load('src/common.js');
-vm.runInContext('globalThis.WD = WD', context);
+vm.runInContext('globalThis.ECW_WD = ECW_WD', context);
 load('src/i18n.js');
 // Alle Übersetzungen mitschneiden, um Platzhalter und Tags gegen die deutschen Texte zu prüfen
 const captured = { de: new Set(), tr: {} };
 {
-  const addStrings = context.WD.addStrings, addTranslations = context.WD.addTranslations;
-  context.WD.addStrings = (o) => { Object.keys(o).forEach((k) => captured.de.add(k)); addStrings(o); };
-  context.WD.addTranslations = (l, o) => { captured.tr[l] = Object.assign(captured.tr[l] || {}, o); addTranslations(l, o); };
+  const addStrings = context.ECW_WD.addStrings, addTranslations = context.ECW_WD.addTranslations;
+  context.ECW_WD.addStrings = (o) => { Object.keys(o).forEach((k) => captured.de.add(k)); addStrings(o); };
+  context.ECW_WD.addTranslations = (l, o) => { captured.tr[l] = Object.assign(captured.tr[l] || {}, o); addTranslations(l, o); };
 }
 load('src/devices-i18n.js');
 load('src/stats-i18n.js');
@@ -45,18 +45,18 @@ load('src/i18n-nl.js');
 load('src/i18n-fr.js');
 load('src/i18n-fi.js');
 load('src/i18n-es.js');
-context.WD.D3 = { css: '' };
+context.ECW_WD.D3 = { css: '' };
 load('src/flow-card.js');
 load('src/devices-card.js');
 load('src/room-card.js');
 load('src/stats-card.js');
-const { WD } = context;
+const { ECW_WD } = context;
 
 test('meter comparison uses matching house intervals and accepts meters added later', async () => {
-  const Card = elements.get('energy-cockpit-devices-card');
+  const Card = elements.get('energy-cockpit-wekog-devices-card');
   const c = new Card();
-  const year = new WD.Date().getFullYear();
-  const day = (d) => +new WD.Date(year, 0, d);
+  const year = new ECW_WD.Date().getFullYear();
+  const day = (d) => +new ECW_WD.Date(year, 0, d);
   const row = (d, change) => ({ start: day(d), change });
   c._render = () => {};
   c.__per = 'year';
@@ -85,10 +85,10 @@ test('meter comparison uses matching house intervals and accepts meters added la
 });
 
 test('historical device navigation respects the shared meter start and period end', async () => {
-  const Card = elements.get('energy-cockpit-devices-card');
+  const Card = elements.get('energy-cockpit-wekog-devices-card');
   const card = new Card();
-  const year = new WD.Date().getFullYear() - 1;
-  const day = (year, month, date) => +new WD.Date(year, month, date);
+  const year = new ECW_WD.Date().getFullYear() - 1;
+  const day = (year, month, date) => +new ECW_WD.Date(year, month, date);
   const start = day(year, 9, 18);
   const end = day(year + 1, 0, 1);
   card.__per = 'year';
@@ -122,10 +122,10 @@ test('historical device navigation respects the shared meter start and period en
 });
 
 test('upstream statistics calendar keeps Berlin month and DST boundaries', () => {
-  WD.setLocale({ config: { time_zone: 'Asia/Baghdad' } });
-  const midnight = (month, day) => new WD.ZDate(2026, month, day);
+  ECW_WD.setLocale({ config: { time_zone: 'Asia/Baghdad' } });
+  const midnight = (month, day) => new ECW_WD.ZDate(2026, month, day);
   assert.equal(midnight(11, 1).toISOString(), '2026-11-30T23:00:00.000Z');
-  assert.equal(new WD.ZDate('2026-11-30T22:59:00Z').getMonth(), 10);
+  assert.equal(new ECW_WD.ZDate('2026-11-30T22:59:00Z').getMonth(), 10);
   assert.equal(midnight(2, 30) - midnight(2, 29), 23 * 3600000);
   assert.equal(midnight(9, 26) - midnight(9, 25), 25 * 3600000);
 });
@@ -133,16 +133,16 @@ test('upstream statistics calendar keeps Berlin month and DST boundaries', () =>
 test('upstream time tariffs use German hours including both DST offsets', () => {
   const config = { grid_price_ct: 40, grid_price_times: [{ from: 22, to: 6, ct: 25 }] };
   for (const [time, expected] of [['2026-11-26T04:30:00Z', 0.25], ['2026-11-26T05:30:00Z', 0.4], ['2026-07-26T03:30:00Z', 0.25], ['2026-07-26T04:30:00Z', 0.4]]) {
-    assert.equal(WD.priceNow({ states: {} }, config, null, new WD.Date(time)), expected);
+    assert.equal(ECW_WD.priceNow({ states: {} }, config, null, new ECW_WD.Date(time)), expected);
   }
 });
 
 test('consumer balance includes both PV plants without counting an identical source twice', async () => {
-  const Card = elements.get('energy-cockpit-devices-card');
+  const Card = elements.get('energy-cockpit-wekog-devices-card');
   for (const second of ['p2', 'p1']) {
     const c = new Card(); c._render = () => {}; let request;
     c._c = { rooms: [{ devices: [{ energy: 'device' }] }], home_energy: { pv: 'p1', pv2: second, import: 'i', export: 'e' } };
-    c._hass = { states: {}, callWS: async (r) => { request = r; return Object.fromEntries(Object.entries({ p1: 2, p2: 3, i: 4, e: 1, device: 2 }).map(([id, change]) => [id, [{ start: +new WD.Date().setHours(0, 0, 0, 0), change }]])); } };
+    c._hass = { states: {}, callWS: async (r) => { request = r; return Object.fromEntries(Object.entries({ p1: 2, p2: 3, i: 4, e: 1, device: 2 }).map(([id, change]) => [id, [{ start: +new ECW_WD.Date().setHours(0, 0, 0, 0), change }]])); } };
     await c._loadEnergy();
     assert.equal(c._home, second === 'p2' ? 8 : 5);
     assert.equal(c._gridk.device, second === 'p2' ? 1 : 1.6);
@@ -152,52 +152,52 @@ test('consumer balance includes both PV plants without counting an identical sou
 });
 
 test('selects Dutch from a regional Home Assistant language and formats numbers accordingly', () => {
-  WD.setLocale({ language: 'nl-NL', config: { currency: 'EUR' } });
+  ECW_WD.setLocale({ language: 'nl-NL', config: { currency: 'EUR' } });
 
-  assert.equal(WD.state.lang, 'nl');
-  assert.equal(WD.state.loc, 'nl-NL');
-  assert.equal(WD.T('flow.home'), 'Verbruik');
-  assert.equal(WD.T('stat.imp'), 'Netafname vandaag');
-  assert.equal(WD.T('dev.title'), 'Apparaten en verbruik');
-  assert.equal(WD.T('st.n.imp'), 'Netafname vandaag');
-  assert.equal(WD.T('why.q.bal'), 'Waarom is er geen netafname?');
-  assert.equal(WD.T('room.month_label'), 'Maand');
-  assert.equal(WD.nf(1234.5, 1), '1.234,5');
+  assert.equal(ECW_WD.state.lang, 'nl');
+  assert.equal(ECW_WD.state.loc, 'nl-NL');
+  assert.equal(ECW_WD.T('flow.home'), 'Verbruik');
+  assert.equal(ECW_WD.T('stat.imp'), 'Netafname vandaag');
+  assert.equal(ECW_WD.T('dev.title'), 'Apparaten en verbruik');
+  assert.equal(ECW_WD.T('st.n.imp'), 'Netafname vandaag');
+  assert.equal(ECW_WD.T('why.q.bal'), 'Waarom is er geen netafname?');
+  assert.equal(ECW_WD.T('room.month_label'), 'Maand');
+  assert.equal(ECW_WD.nf(1234.5, 1), '1.234,5');
 });
 
 test('selects English from a regional language tag and preserves placeholders', () => {
-  WD.setLocale({ language: 'en-GB' });
+  ECW_WD.setLocale({ language: 'en-GB' });
 
-  assert.equal(WD.state.lang, 'en');
-  assert.equal(WD.T('flow.home'), 'Consumption');
-  assert.equal(WD.T('st.n.imp'), 'Grid import today');
-  assert.equal(WD.T('room.month_label'), 'Month');
-  assert.equal(WD.T('bat.io', { in: '1 kW', out: '2 kW' }), 'Input <b>1 kW</b> · output <b>2 kW</b>');
-  assert.equal(WD.nf(1234.5, 1), '1,234.5');
+  assert.equal(ECW_WD.state.lang, 'en');
+  assert.equal(ECW_WD.T('flow.home'), 'Consumption');
+  assert.equal(ECW_WD.T('st.n.imp'), 'Grid import today');
+  assert.equal(ECW_WD.T('room.month_label'), 'Month');
+  assert.equal(ECW_WD.T('bat.io', { in: '1 kW', out: '2 kW' }), 'Input <b>1 kW</b> · output <b>2 kW</b>');
+  assert.equal(ECW_WD.nf(1234.5, 1), '1,234.5');
 });
 
 test('uses German translations for unsupported languages while formatting with the HA locale', () => {
-  WD.addStrings({ 'test.german-only': 'Nur auf Deutsch' });
-  WD.setLocale({ language: 'it-IT' });
+  ECW_WD.addStrings({ 'test.german-only': 'Nur auf Deutsch' });
+  ECW_WD.setLocale({ language: 'it-IT' });
 
-  assert.equal(WD.state.lang, 'de');
-  assert.equal(WD.state.loc, 'it-IT');
-  assert.equal(WD.T('flow.home'), 'Verbrauch');
-  assert.equal(WD.T('test.german-only'), 'Nur auf Deutsch');
-  assert.equal(WD.nf(1234.5, 1), new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(1234.5));
+  assert.equal(ECW_WD.state.lang, 'de');
+  assert.equal(ECW_WD.state.loc, 'it-IT');
+  assert.equal(ECW_WD.T('flow.home'), 'Verbrauch');
+  assert.equal(ECW_WD.T('test.german-only'), 'Nur auf Deutsch');
+  assert.equal(ECW_WD.nf(1234.5, 1), new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(1234.5));
 });
 
 test('falls back to German locale for an invalid Home Assistant language tag', () => {
-  WD.setLocale({ language: 'not_a_locale' });
+  ECW_WD.setLocale({ language: 'not_a_locale' });
 
-  assert.equal(WD.state.lang, 'de');
-  assert.equal(WD.state.loc, 'de-DE');
+  assert.equal(ECW_WD.state.lang, 'de');
+  assert.equal(ECW_WD.state.loc, 'de-DE');
 });
 
 test('flow second-meter default follows language changes and preserves a configured name', () => {
-  const Flow = elements.get('energy-cockpit-flow-card');
+  const Flow = elements.get('energy-cockpit-wekog-flow-card');
   for (const name of ['', 'Heat pump']) {
-    WD.setLocale({ language: 'de-DE' });
+    ECW_WD.setLocale({ language: 'de-DE' });
     const card = new Flow();
     card._observe = card._clock = card._kaRender = card._schedLayout = () => {};
     card._update = card._loadDaily = () => {};
@@ -211,10 +211,10 @@ test('flow second-meter default follows language changes and preserves a configu
 });
 
 test('stats second-meter default follows the rendered language and preserves a configured name', () => {
-  const Stats = elements.get('energy-cockpit-stats-card');
+  const Stats = elements.get('energy-cockpit-wekog-stats-card');
   const stop = {};
   for (const name of ['', 'Heat pump']) {
-    WD.setLocale({ language: 'de-DE' });
+    ECW_WD.setLocale({ language: 'de-DE' });
     const card = new Stats();
     card._build = () => {};
     card.setConfig({ pv_total: 'sensor.pv', grid_import_total: 'sensor.import', grid_export_total: 'sensor.export', grid2_total: 'sensor.meter', grid2_name: name, grid_price_ct: 30 });
@@ -225,7 +225,7 @@ test('stats second-meter default follows the rendered language and preserves a c
     card._fk = (v) => String(v);
     card._f = (key, value) => { if (key === 'costSub') { card.costSub = value; throw stop; } };
     for (const [language, expected] of [['en-GB', 'Second meter'], ['nl-NL', 'Tweede meter']]) {
-      WD.setLocale({ language });
+      ECW_WD.setLocale({ language });
       assert.throws(() => card._render(), (error) => error === stop);
       assert.match(card.costSub, new RegExp(name || expected));
     }
@@ -233,8 +233,8 @@ test('stats second-meter default follows the rendered language and preserves a c
 });
 
 test('stats renders immediately after a language rebuild even within the update throttle', () => {
-  const Stats = elements.get('energy-cockpit-stats-card');
-  WD.setLocale({ language: 'de-DE' });
+  const Stats = elements.get('energy-cockpit-wekog-stats-card');
+  ECW_WD.setLocale({ language: 'de-DE' });
   const card = new Stats();
   card._c = {};
   card._bl = 'de';
@@ -250,8 +250,8 @@ test('stats renders immediately after a language rebuild even within the update 
 });
 
 test('room cards independently refresh on language, region and currency changes', () => {
-  const Room = elements.get('energy-cockpit-room-card');
-  WD.setLocale({ language: 'de-DE', config: { currency: 'EUR' } });
+  const Room = elements.get('energy-cockpit-wekog-room-card');
+  ECW_WD.setLocale({ language: 'de-DE', config: { currency: 'EUR' } });
   const card = new Room();
   card._c = {};
   card._loading = true;
@@ -260,7 +260,7 @@ test('room cards independently refresh on language, region and currency changes'
   card._render = () => { renders++; };
   const hass = (language, currency) => ({ language, config: { currency }, states: {} });
   card.hass = hass('de-DE', 'EUR');
-  WD.setLocale(hass('en-GB', 'EUR'));
+  ECW_WD.setLocale(hass('en-GB', 'EUR'));
   card.hass = hass('en-GB', 'EUR');
   card.hass = hass('en-GB', 'EUR');
   assert.equal(renders, 2);
@@ -270,7 +270,7 @@ test('room cards independently refresh on language, region and currency changes'
 });
 
 test('room CSV uses consistent locale-specific decimals without grouping', () => {
-  const Room = elements.get('energy-cockpit-room-card');
+  const Room = elements.get('energy-cockpit-wekog-room-card');
   const card = new Room();
   card._c = { devices: [{ energy: 'sensor.energy' }], items: [] };
   card._buckets = () => [{ label: 'period' }];
@@ -279,93 +279,93 @@ test('room CSV uses consistent locale-specific decimals without grouping', () =>
     ['en-GB', 'period;1250.000;1000.000;200.000;50.000;1234.38;0.38;1250.000'],
     ['nl-NL', 'period;1250,000;1000,000;200,000;50,000;1234,38;0,38;1250,000'],
   ]) {
-    WD.setLocale({ language, config: { currency: 'EUR' } });
+    ECW_WD.setLocale({ language, config: { currency: 'EUR' } });
     assert.equal(card._csv().split('\n')[1], row);
   }
 });
 
 test('card option language overrides the Home Assistant language, auto follows it', () => {
-  WD.setLocale({ language: 'en-GB' }, { language: 'de' });
-  assert.equal(WD.state.lang, 'de');
-  assert.equal(WD.state.loc, 'de');
-  assert.equal(WD.T('flow.home'), 'Verbrauch');
-  assert.equal(WD.nf(1234.5, 1), '1.234,5');
+  ECW_WD.setLocale({ language: 'en-GB' }, { language: 'de' });
+  assert.equal(ECW_WD.state.lang, 'de');
+  assert.equal(ECW_WD.state.loc, 'de');
+  assert.equal(ECW_WD.T('flow.home'), 'Verbrauch');
+  assert.equal(ECW_WD.nf(1234.5, 1), '1.234,5');
 
-  WD.setLocale({ language: 'de-DE' }, { language: 'nl' });
-  assert.equal(WD.state.lang, 'nl');
-  assert.equal(WD.T('flow.home'), 'Verbruik');
+  ECW_WD.setLocale({ language: 'de-DE' }, { language: 'nl' });
+  assert.equal(ECW_WD.state.lang, 'nl');
+  assert.equal(ECW_WD.T('flow.home'), 'Verbruik');
 
-  WD.setLocale({ language: 'nl-NL' }, { language: 'auto' });
-  assert.equal(WD.state.lang, 'nl');
-  WD.setLocale({ language: 'en-GB' }, { language: ' AUTO ' });
-  assert.equal(WD.state.lang, 'en');
-  WD.setLocale({ language: 'en-GB' }, { language: 'it' });
-  assert.equal(WD.state.lang, 'de');
-  WD.setLocale({ language: 'en-GB' }, {});
-  assert.equal(WD.state.lang, 'en');
-  WD.setLocale({ language: 'en-GB' }, null);
-  assert.equal(WD.state.lang, 'en');
+  ECW_WD.setLocale({ language: 'nl-NL' }, { language: 'auto' });
+  assert.equal(ECW_WD.state.lang, 'nl');
+  ECW_WD.setLocale({ language: 'en-GB' }, { language: ' AUTO ' });
+  assert.equal(ECW_WD.state.lang, 'en');
+  ECW_WD.setLocale({ language: 'en-GB' }, { language: 'it' });
+  assert.equal(ECW_WD.state.lang, 'de');
+  ECW_WD.setLocale({ language: 'en-GB' }, {});
+  assert.equal(ECW_WD.state.lang, 'en');
+  ECW_WD.setLocale({ language: 'en-GB' }, null);
+  assert.equal(ECW_WD.state.lang, 'en');
 });
 
 test('number format of the Home Assistant profile is respected, independent of the language', () => {
-  WD.setLocale({ language: 'en-GB', locale: { language: 'en-GB', number_format: 'decimal_comma' } });
-  assert.equal(WD.state.lang, 'en');
-  assert.equal(WD.nf(1234.5, 1), '1.234,5');
+  ECW_WD.setLocale({ language: 'en-GB', locale: { language: 'en-GB', number_format: 'decimal_comma' } });
+  assert.equal(ECW_WD.state.lang, 'en');
+  assert.equal(ECW_WD.nf(1234.5, 1), '1.234,5');
 
-  WD.setLocale({ language: 'de-DE', locale: { language: 'de-DE', number_format: 'comma_decimal' } });
-  assert.equal(WD.state.lang, 'de');
-  assert.equal(WD.nf(1234.5, 1), '1,234.5');
+  ECW_WD.setLocale({ language: 'de-DE', locale: { language: 'de-DE', number_format: 'comma_decimal' } });
+  assert.equal(ECW_WD.state.lang, 'de');
+  assert.equal(ECW_WD.nf(1234.5, 1), '1,234.5');
 
-  WD.setLocale({ language: 'en-GB', locale: { language: 'en-GB', number_format: 'none' } });
-  assert.equal(WD.nf(1234567.5, 1), '1234567.5');
+  ECW_WD.setLocale({ language: 'en-GB', locale: { language: 'en-GB', number_format: 'none' } });
+  assert.equal(ECW_WD.nf(1234567.5, 1), '1234567.5');
 
-  WD.setLocale({ language: 'nl-NL', locale: { language: 'nl-NL', number_format: 'language' } });
-  assert.equal(WD.nf(1234.5, 1), '1.234,5');
+  ECW_WD.setLocale({ language: 'nl-NL', locale: { language: 'nl-NL', number_format: 'language' } });
+  assert.equal(ECW_WD.nf(1234.5, 1), '1.234,5');
 
   // ohne Einstellung: wie bisher nach der Sprache; mit festgelegter Kartensprache nach dieser Sprache
-  WD.setLocale({ language: 'en-GB' });
-  assert.equal(WD.nf(1234.5, 1), '1,234.5');
-  WD.setLocale({ language: 'en-GB', locale: { language: 'en-GB', number_format: 'language' } }, { language: 'de' });
-  assert.equal(WD.nf(1234.5, 1), '1.234,5');
+  ECW_WD.setLocale({ language: 'en-GB' });
+  assert.equal(ECW_WD.nf(1234.5, 1), '1,234.5');
+  ECW_WD.setLocale({ language: 'en-GB', locale: { language: 'en-GB', number_format: 'language' } }, { language: 'de' });
+  assert.equal(ECW_WD.nf(1234.5, 1), '1.234,5');
 });
 
 test('time format of the Home Assistant profile is respected', () => {
   const t = Date.parse('2026-11-19T15:49:00Z'); // 16:49 in Deutschland, unabhängig vom Testrechner
-  WD.setLocale({ language: 'en-GB', locale: { language: 'en-GB', time_format: 'am_pm' } });
-  assert.match(WD.hhmm(t), /4:49\s?pm/i);
-  WD.setLocale({ language: 'en-US', locale: { language: 'en-US', time_format: 'twenty_four' } });
-  assert.match(WD.hhmm(t), /^16:49$/);
-  WD.setLocale({ language: 'de-DE', locale: { language: 'de-DE', time_format: 'language' } });
-  assert.match(WD.hhmm(t), /^16:49$/);
-  WD.setLocale({ language: 'en-US' });
-  assert.match(WD.hhmm(t), /4:49\s?pm/i);
+  ECW_WD.setLocale({ language: 'en-GB', locale: { language: 'en-GB', time_format: 'am_pm' } });
+  assert.match(ECW_WD.hhmm(t), /4:49\s?pm/i);
+  ECW_WD.setLocale({ language: 'en-US', locale: { language: 'en-US', time_format: 'twenty_four' } });
+  assert.match(ECW_WD.hhmm(t), /^16:49$/);
+  ECW_WD.setLocale({ language: 'de-DE', locale: { language: 'de-DE', time_format: 'language' } });
+  assert.match(ECW_WD.hhmm(t), /^16:49$/);
+  ECW_WD.setLocale({ language: 'en-US' });
+  assert.match(ECW_WD.hhmm(t), /4:49\s?pm/i);
 });
 
 test('selects French and Finnish from the Home Assistant language, with German for missing texts', () => {
-  WD.setLocale({ language: 'fr-FR' });
-  assert.equal(WD.state.lang, 'fr');
-  assert.equal(WD.T('flow.battery'), 'Batterie');
-  assert.equal(WD.nf(1234.5, 1).replace(/\s/g, ' '), '1 234,5');
-  WD.setLocale({ language: 'fi-FI' });
-  assert.equal(WD.state.lang, 'fi');
-  assert.equal(WD.T('flow.grid'), 'Verkko');
+  ECW_WD.setLocale({ language: 'fr-FR' });
+  assert.equal(ECW_WD.state.lang, 'fr');
+  assert.equal(ECW_WD.T('flow.battery'), 'Batterie');
+  assert.equal(ECW_WD.nf(1234.5, 1).replace(/\s/g, ' '), '1 234,5');
+  ECW_WD.setLocale({ language: 'fi-FI' });
+  assert.equal(ECW_WD.state.lang, 'fi');
+  assert.equal(ECW_WD.T('flow.grid'), 'Verkko');
   // ein Text, den die Sprache noch nicht hat, erscheint auf Deutsch
-  WD.addStrings({ 'test.noch-nicht-uebersetzt': 'Nur auf Deutsch' });
-  assert.equal(WD.T('test.noch-nicht-uebersetzt'), 'Nur auf Deutsch');
-  WD.setLocale({ language: 'en-GB' }, { language: 'fr' });
-  assert.equal(WD.state.lang, 'fr');
-  WD.setLocale({ language: 'en-GB' }, { language: 'fi' });
-  assert.equal(WD.state.lang, 'fi');
-  WD.setLocale({ language: 'es-ES' });
-  assert.equal(WD.state.lang, 'es');
-  assert.equal(WD.T('flow.grid'), 'Red');
-  assert.equal(WD.T('st.n.imp'), 'Importación de red hoy');
-  WD.setLocale({ language: 'en-GB' }, { language: 'es' });
-  assert.equal(WD.state.lang, 'es');
+  ECW_WD.addStrings({ 'test.noch-nicht-uebersetzt': 'Nur auf Deutsch' });
+  assert.equal(ECW_WD.T('test.noch-nicht-uebersetzt'), 'Nur auf Deutsch');
+  ECW_WD.setLocale({ language: 'en-GB' }, { language: 'fr' });
+  assert.equal(ECW_WD.state.lang, 'fr');
+  ECW_WD.setLocale({ language: 'en-GB' }, { language: 'fi' });
+  assert.equal(ECW_WD.state.lang, 'fi');
+  ECW_WD.setLocale({ language: 'es-ES' });
+  assert.equal(ECW_WD.state.lang, 'es');
+  assert.equal(ECW_WD.T('flow.grid'), 'Red');
+  assert.equal(ECW_WD.T('st.n.imp'), 'Importación de red hoy');
+  ECW_WD.setLocale({ language: 'en-GB' }, { language: 'es' });
+  assert.equal(ECW_WD.state.lang, 'es');
 });
 
 test('every translation keeps the placeholders and the HTML tags of the German text', () => {
-  WD.setLocale({ language: 'de-DE' });
+  ECW_WD.setLocale({ language: 'de-DE' });
   const placeholders = (v) => (String(v).match(/\{[a-z0-9_]+\}/gi) || []).sort().join(',');
   const tags = (v) => (String(v).match(/<\/?[a-z][^>]*>/gi) || []).map((t) => t.toLowerCase()).sort().join(',');
   const allowed = /^<\/?(b|i|br|small|span|strong|em|div)(\s[^>]*)?>$/i;
@@ -375,7 +375,7 @@ test('every translation keeps the placeholders and the HTML tags of the German t
   const problems = [];
   for (const [lang, dict] of Object.entries(captured.tr)) {
     for (const [key, value] of Object.entries(dict)) {
-      const german = WD.T(key);
+      const german = ECW_WD.T(key);
       if (!germanKeys.has(key)) { problems.push(`${lang} ${key}: Schlüssel gibt es auf Deutsch nicht (mehr)`); continue; }
       if (placeholders(value) !== placeholders(german)) problems.push(`${lang} ${key}: Platzhalter ${placeholders(value)} statt ${placeholders(german)}`);
       if (tags(value) !== tags(german)) problems.push(`${lang} ${key}: HTML-Tags passen nicht`);

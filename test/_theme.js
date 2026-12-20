@@ -7,7 +7,7 @@
   const sammel = q.get('sammel'), gr0 = q.get('groups'), hrest = q.get('hiderest');
   const bat = q.get('battery'); // z. B. battery=reserve:10,max:95,disp:nutzbar
   if (bat) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) {
@@ -18,7 +18,7 @@
     }
   }
   if (sammel || gr0 || hrest) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) {
@@ -31,7 +31,7 @@
     }
   }
   if (q.get('pv2')) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) {
@@ -44,7 +44,7 @@
     }
   }
   if (q.get('batsplit') || q.get('fc')) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) {
@@ -58,7 +58,7 @@
   // grpdemo=1: Gruppen mit mehreren, lang benannten Geräten; gc=1: groups_columns; watt=1: watt_only
   const gdemo = q.get('grpdemo'), gcq = q.get('gc'), wq = q.get('watt');
   if (gdemo || gcq || wq) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) {
@@ -84,7 +84,7 @@
   }
   // viabat=1: Speicher vor dem Wechselrichter (pv_to_battery: direkt), Solar läuft durch den Speicher
   if (q.get('viabat')) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) {
@@ -94,7 +94,7 @@
   }
   // kaskade=1: Differenz-Verbraucher (Zählerkaskade): Wärmepumpe = Z1 - Z2; kaskade=2 zusätzlich mit plus (PV)
   if (q.get('kaskade')) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) {
@@ -107,7 +107,7 @@
   }
   // compact=auto|immer: Kurzansicht
   if (q.get('batteries')) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) {
@@ -122,7 +122,7 @@
   }
   const ts = q.get('textsize'), rm = q.get('restmin'), cq = q.get('compact');
   if (ts || rm || cq) {
-    const C = customElements.get('energy-cockpit-flow-card');
+    const C = customElements.get('energy-cockpit-wekog-flow-card');
     if (C) {
       const o = C.prototype.setConfig;
       C.prototype.setConfig = function (c) { return o.call(this, Object.assign({}, c, ts ? { text_size: ts } : {}, rm ? { rest_min: +rm } : {}, cq ? { compact: cq } : {})); };
@@ -130,7 +130,7 @@
   }
   // dlg=1: Kurzansicht, Tipp auf die zweite Gruppe öffnet das Geräte-Fenster
   if (q.get('dlg')) window.addEventListener('load', () => setTimeout(() => {
-    const card = document.querySelector('energy-cockpit-flow-card');
+    const card = document.querySelector('energy-cockpit-wekog-flow-card');
     const g = card && card.shadowRoot.querySelector(`.grp[data-k="g${+q.get('dlg') || 0}"]`);
     if (g) g.click();
   }, 800));
@@ -143,4 +143,4 @@
   });
 })();
 // Tests prüfen Werte direkt nach dem Setzen: ohne die Begrenzung auf einen Durchlauf je Sekunde
-if (typeof WD !== 'undefined') WD.flowUpdateMs = 0;
+if (typeof ECW_WD !== 'undefined') ECW_WD.flowUpdateMs = 0;

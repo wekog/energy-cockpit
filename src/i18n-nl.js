@@ -1,5 +1,5 @@
 /* Niederländische Übersetzungen für Kartentexte während der Laufzeit. */
-WD.addTranslations('nl', {
+ECW_WD.addTranslations('nl', {
   'flow.title': 'Energiestroom', 'flow.pv': 'Zonne-energie', 'flow.pv2': 'Zonne-energie 2', 'flow.grid2': 'Tweede meter', 'flow.grid': 'Net', 'flow.battery': 'Batterij', 'flow.home': 'Verbruik',
   'flow.cons_total': 'Verbruikers', 'flow.rest': 'Niet toegewezen', 'flow.grest': 'Overig', 'flow.restpct': '{n} % gemeten', 'flow.soc': 'Laadniveau', 'flow.temp': 'Temperatuur',
   'flow.next': 'Volgende →', 'flow.error': 'Configureer ten minste pv of grid',
@@ -91,7 +91,7 @@ WD.addTranslations('nl', {
   'room.since': 'Gegevens sinds', 'room.unconf': 'Nog niet ingesteld. Bewerk de kaart (potlood): de <b>wizard</b> helpt je de meters te selecteren.',
 });
 
-WD.addTranslations('nl', {
+ECW_WD.addTranslations('nl', {
   'room.grid': 'Net', 'room.battery': 'Batterij', 'room.pv': 'Zonne-energie',
   'room.csv.period': 'Periode', 'room.csv.total': 'Totaal kWh', 'room.csv.grid': 'Net kWh', 'room.csv.battery': 'Batterij kWh', 'room.csv.pv': 'Zonne-energie kWh', 'room.csv.cost': 'Kosten', 'room.csv.import_cost': 'tegen afnametarief',
   'room.credit': 'Tegoed {amount} {cur}', 'room.payment': 'Bijbetaling {amount} {cur}', 'room.year_summary': 'Jaar {year}: {cost} {cur} verbruikt, {count} × {advance} {cur} = {total} {cur} voorschot, huidig saldo {balance}',
@@ -118,7 +118,7 @@ WD.addTranslations('nl', {
   'room.mix_tip': 'Gemiddeld is tussen <b>{from}:00 en {to}:00</b> de minste netstroom nodig (Ø {share} % van het net). Plan grote verbruikers bij voorkeur op dat moment.',
   'room.mix_tip_missing': 'Er zijn meer dagen met gegevens nodig voor een aanbeveling.', 'room.and_cost': ' en {amount} {cur}',
 });
-WD.addTranslations('nl', {
+ECW_WD.addTranslations('nl', {
   "why.aria.pv": "Waarom levert zonne-energie nu zoveel?",
   "why.aria.bat": "Wat doet de batterij op dit moment?",
   "why.pv.t": "Zonne-energie levert nu {w}",
@@ -145,13 +145,13 @@ WD.addTranslations('nl', {
   "why.bt.row.pv": "uit zonne-energie",
   "why.bt.row.grid": "uit het net",
 });
-WD.addTranslations('nl', {
+ECW_WD.addTranslations('nl', {
   "bat.selfuse": "Eigen gebruik",
 });
-WD.addTranslations('nl', {
+ECW_WD.addTranslations('nl', {
   "bat.gridchg": "Laden vanaf net",
 });
-WD.addTranslations('nl', {
+ECW_WD.addTranslations('nl', {
   "st.eta.d": "terugverdiend rond <b>{yr}</b>",
   "bat.io.pv": "Zonne-ingang <b>{in}</b> · uitgang <b>{out}</b>",
   "st.cc.title": "Kosten per verbruiker",

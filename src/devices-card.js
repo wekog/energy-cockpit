@@ -1,9 +1,9 @@
-/* energy-cockpit-devices-card (abgeleitet aus devices-card v1.4.0) – Geräte & Verbrauch: Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv, Statistik Tag/Woche/Monat/Jahr mit stündlichem Strommix (PV/Batterie vs. Netz) */
+/* energy-cockpit-wekog-devices-card (abgeleitet aus devices-card v1.4.0) – Geräte & Verbrauch: Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv, Statistik Tag/Woche/Monat/Jahr mit stündlichem Strommix (PV/Batterie vs. Netz) */
 (() => {
-  const Date = EC_TIME.Date;
-  const { nf, esc, rgb, haNavigate, T, setLocale, cur } = WD;
+  const Date = ECW_TIME.Date;
+  const { nf, esc, rgb, haNavigate, T, setLocale, cur } = ECW_WD;
   // Leistung in W (kW und MW werden umgerechnet)
-  const num = (h, id) => (h && id ? WD.watt(h, id) : null);
+  const num = (h, id) => (h && id ? ECW_WD.watt(h, id) : null);
   const fW = (w) => (w === null ? '—' : w >= 1000 ? nf(w / 1000, 2) + ' kW' : nf(w, w < 10 && w % 1 ? 1 : 0) + ' W');
   const dur = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); if (h < 48) return h + ' h' + (m % 60 && h < 10 ? ' ' + (m % 60) + ' min' : ''); return Math.round(h / 24) + ' ' + T('dev.days'); };
   // Gerätetypen: Farbe, Icon, Animation
@@ -43,7 +43,7 @@
   const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); };
   // Name eines vergangenen Zeitraums: 13.12.2026, KW 49 (30.11.–6.12.), November 2026, 2025
   const perName = (k, off) => {
-    const s = perStart(k, off), loc = WD.state.loc;
+    const s = perStart(k, off), loc = ECW_WD.state.loc;
     if (k === 'day') return s.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
     if (k === 'week') { const e = perEnd(k, off), f = { day: 'numeric', month: 'numeric' }; e.setDate(e.getDate() - 1); return `${T('dev.l.wk', { n: isoWeek(s) })} (${s.toLocaleDateString(loc, f)}–${e.toLocaleDateString(loc, f)})`; }
     if (k === 'month') return s.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
@@ -53,7 +53,7 @@
   const PAL = ['250,204,21', '56,189,248', '192,132,252', '34,211,238', '251,146,60', '129,140,248', '248,113,113', '52,211,153', '244,114,182', '217,151,84'];
 
   const CSS = `
-${WD.themeCss()}:host{display:block;--ok:52,211,153;--sun:250,204,21;--imp:255,92,122}
+${ECW_WD.themeCss()}:host{display:block;--ok:52,211,153;--sun:250,204,21;--imp:255,92,122}
 ha-card{background:radial-gradient(130% 90% at 50% 0%,var(--bg1) 0%,var(--bg0) 62%);border-radius:28px;overflow:hidden;border:1px solid rgba(var(--ov),.06);color:var(--txt);font-family:Inter,var(--ha-font-family-body,system-ui),sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{padding:22px 26px;position:relative;transform-origin:0 0;box-sizing:border-box;display:flex;flex-direction:column}
 .wrap:before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:radial-gradient(35% 30% at 12% 8%,rgba(250,204,21,.07),transparent 70%),radial-gradient(40% 35% at 90% 85%,rgba(56,189,248,.07),transparent 70%)}
@@ -192,12 +192,12 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
   class DevicesCard extends HTMLElement {
     constructor() { super(); this.attachShadow({ mode: 'open' }); this._energy = {}; this._cost = {}; this._gridk = {}; this._pend = {}; }
     static getStubConfig() { return { rooms: [] }; }
-    static getConfigElement() { return document.createElement('energy-cockpit-devices-card-editor'); }
+    static getConfigElement() { return document.createElement('energy-cockpit-wekog-devices-card-editor'); }
     setConfig(c) {
-      WD.applyTheme(this, c, this._hass);
+      ECW_WD.applyTheme(this, c, this._hass);
       if (!c.rooms || !c.rooms.some((r) => r && r.devices && r.devices.length)) {
         this._c = null;
-        this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Geräte &amp; Verbrauch</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
+        this.shadowRoot.innerHTML = '<style>' + ECW_WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit Geräte &amp; Verbrauch</b><div style="margin-top:8px;opacity:.8">Noch nicht eingerichtet. Karte bearbeiten (Stift): Der <b>Assistent</b> hilft dir, die Sensoren auszuwählen.</div></ha-card>';
         return;
       }
       this._c = Object.assign({ standby_w: 15 }, c);
@@ -208,11 +208,11 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       if (this._hass) this._update();
     }
     set hass(h) {
-      WD.applyTheme(this, null, h);
+      ECW_WD.applyTheme(this, null, h);
       setLocale(h, this._c);
       if (!this._c) { this._hass = h; return; }
       // Sprache erst jetzt bekannt: statische Texte neu aufbauen
-      if (this._bl !== WD.state.lang) { this._bl = WD.state.lang; this._sig = null; }
+      if (this._bl !== ECW_WD.state.lang) { this._bl = ECW_WD.state.lang; this._sig = null; }
       this._hass = h;
       this._update();
       if (!this._eLoading && Date.now() - (this._eLoaded || 0) > 5 * 60e3) this._loadEnergy();
@@ -320,7 +320,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const c = this._c, devs = this._devs;
       const rooms = c.rooms.map((r, ri) => ({ r, ri, d: devs.filter((x) => x.room === ri) })).filter((x) => x.d.length);
       this.shadowRoot.innerHTML = `<style>${CSS}</style>
-      <ha-card><div class="wrap"${(() => { const st = WD.colorVars(this._c.colors, { pv: '--sun', grid_import: '--imp' }) + this._tsStyle(); return st ? ` style="${st}"` : ''; })()}>
+      <ha-card><div class="wrap"${(() => { const st = ECW_WD.colorVars(this._c.colors, { pv: '--sun', grid_import: '--imp' }) + this._tsStyle(); return st ? ` style="${st}"` : ''; })()}>
         <header>
           <div class="title"><span class="ico"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon></span><div>${esc(c.title || T('dev.title'))}<small class="hsub"></small></div></div>
           ${c.nav_path ? `<div class="navbtn" data-nav="${esc(c.nav_path)}">${esc(c.nav_label || T('dev.next'))}</div>` : ''}
@@ -351,7 +351,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         e.stopPropagation();
         if (el.dataset.scene) {
           el.classList.add('pend'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('pend'), 6000);
-          this._hass.callService('select', 'select_option', { entity_id: el.dataset.sel, option: el.dataset.scene }).catch((err) => console.warn('energy-cockpit-devices-card', err));
+          this._hass.callService('select', 'select_option', { entity_id: el.dataset.sel, option: el.dataset.scene }).catch((err) => console.warn('energy-cockpit-wekog-devices-card', err));
           return;
         }
         this._call(el.dataset.e, el.classList.contains('on') ? 'turn_off' : 'turn_on', el);
@@ -414,11 +414,11 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const dom = entity.split('.')[0];
       if (el) { el.classList.add('pend'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('pend'), 6000); }
       this._hass.callService(dom === 'light' ? 'light' : dom === 'switch' ? 'switch' : 'homeassistant', svc, { entity_id: entity })
-        .catch((e) => { console.warn('energy-cockpit-devices-card', e); if (el) el.classList.remove('pend'); });
+        .catch((e) => { console.warn('energy-cockpit-wekog-devices-card', e); if (el) el.classList.remove('pend'); });
     }
 
     get _per() {
-      if (!this.__per) { try { this.__per = localStorage.getItem('energy-cockpit-devices-period') || 'day'; } catch (e) { this.__per = 'day'; } }
+      if (!this.__per) { try { this.__per = localStorage.getItem('energy-cockpit-wekog-devices-period') || 'day'; } catch (e) { this.__per = 'day'; } }
       return this.__per;
     }
     // period_nav (optional, #138): Pfeile ‹ › blättern im gewählten Zeitraum zurück und wieder vor
@@ -436,7 +436,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
     _setPer(k) {
       if (k === this._per && !this._off) return;
       this.__per = k; this.__off = 0;
-      try { localStorage.setItem('energy-cockpit-devices-period', k); } catch (e) { /* ignore */ }
+      try { localStorage.setItem('energy-cockpit-wekog-devices-period', k); } catch (e) { /* ignore */ }
       this._energy = {}; this._cost = {}; this._gridk = {}; this._home = null; this._homeGrid = null; this._comparison = null;
       this._perUi();
       this._render(true);
@@ -474,7 +474,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         // #143: Der erste Zeitabschnitt einer Abfrage bekommt von HA mitunter keinen (oder einen falschen) Startwert und liefert dann
         // den ganzen Zählerstand als "Änderung". Darum etwas früher beginnen und die Zeilen vor dem Start danach verwerfen.
         const back = new Date(s.getTime() - (per === 'year' ? 35 : 2) * 864e5);
-        const result = end && s >= end ? {} : await h.callWS({ type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...WD.statUnits(c) });
+        const result = end && s >= end ? {} : await h.callWS({ type: 'recorder/statistics_during_period', start_time: back.toISOString(), ...(end ? { end_time: end.toISOString() } : {}), period: per === 'year' ? 'day' : 'hour', statistic_ids: ids, types: ['change'], ...ECW_WD.statUnits(c) });
         if (request !== this._energyRequest || per !== this._per || off !== this._off || c !== this._c) return;
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
         const r = {};
@@ -501,7 +501,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
           hImp += o.imp; hHome += o.home;
         });
         const gAvg = hHome > 0 ? Math.min(1, hImp / hHome) : 1;
-        const price = WD.price(h, c.grid_price, c.grid_price_ct, 0), feed = WD.price(h, c.feed_in, c.feed_in_ct, 0);
+        const price = ECW_WD.price(h, c.grid_price, c.grid_price_ct, 0), feed = ECW_WD.price(h, c.feed_in, c.feed_in_ct, 0);
         this._hasP = price > 0;
         const e = {}, cost = {}, grid = {};
         ids.forEach((id) => {
@@ -534,7 +534,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
         this._eLoaded = Date.now();
         this._render(true);
       } catch (err) {
-        console.warn('energy-cockpit-devices-card: energy', err);
+        console.warn('energy-cockpit-wekog-devices-card: energy', err);
         if (request === this._energyRequest && c === this._c) this._eLoaded = Date.now() - 4 * 60e3;
       } finally {
         if (request === this._energyRequest) this._eLoading = false;
@@ -544,7 +544,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
     _render() {
       const h = this._hass, c = this._c, devs = this._devs;
       if (!h || !devs || !this._$('.rooms')) return;
-      const price = WD.price(h, c.grid_price, c.grid_price_ct, 0);
+      const price = ECW_WD.price(h, c.grid_price, c.grid_price_ct, 0);
       this._hasP = price > 0;
       const CUR = cur();
       const now = Date.now();
@@ -644,7 +644,7 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
       const loaded = Object.keys(this._energy).length > 0;
       const meterNote = this._$('.meter-period');
       if (meterNote) {
-        const dateLabel = comparison?.start.toLocaleDateString(WD.state.loc);
+        const dateLabel = comparison?.start.toLocaleDateString(ECW_WD.state.loc);
         meterNote.textContent = comparison ? [
           T('dev.compare_start', { date: dateLabel }),
           this._home === null ? T('dev.compare_no_house') : comparison.gaps ? T('dev.compare_gaps') : '',
@@ -720,9 +720,9 @@ header{display:flex;align-items:center;flex-wrap:wrap;position:relative;margin-b
     }
   }
 
-  if (!customElements.get('energy-cockpit-devices-card')) {
-    customElements.define('energy-cockpit-devices-card', DevicesCard);
+  if (!customElements.get('energy-cockpit-wekog-devices-card')) {
+    customElements.define('energy-cockpit-wekog-devices-card', DevicesCard);
     window.customCards = window.customCards || [];
-    window.customCards.push({ type: 'energy-cockpit-devices-card', name: 'energy-cockpit Geräte & Verbrauch', description: 'Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv und Statistik', preview: true });
+    window.customCards.push({ type: 'energy-cockpit-wekog-devices-card', name: 'Energy-Cockpit (wekog) Geräte & Verbrauch', description: 'Raum-Kacheln mit Live-Leistung, Schalten, Standby-Detektiv und Statistik', preview: true });
   }
 })();

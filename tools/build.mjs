@@ -1,4 +1,4 @@
-// Baut dist/energy-cockpit.js aus den Dateien in src/ (Reihenfolge siehe ORDER).
+// Baut dist/energy-cockpit-wekog.js aus den Dateien in src/ (Reihenfolge siehe ORDER).
 // Aufruf: node tools/build.mjs
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -39,7 +39,7 @@ if (!parts.length) {
   console.error('Keine Quelldateien in src/ gefunden.');
   process.exit(1);
 }
-const banner = `/*! energy-cockpit v${pkg.version} - MIT License */\n`;
+const banner = `/*! energy-cockpit-wekog v${pkg.version} - MIT License */\n`;
 // __ECV__: Version im Code, z. B. für Zwischenspeicher, die nach einem Update neu aufgebaut werden
-writeFileSync(join(root, 'dist', 'energy-cockpit.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version));
-console.log(`dist/energy-cockpit.js gebaut (${parts.length} Teile, v${pkg.version})`);
+writeFileSync(join(root, 'dist', 'energy-cockpit-wekog.js'), (banner + parts.join('\n\n') + '\n').replaceAll('__ECV__', pkg.version));
+console.log(`dist/energy-cockpit-wekog.js gebaut (${parts.length} Teile, v${pkg.version})`);

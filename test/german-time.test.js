@@ -6,11 +6,11 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const context = vm.createContext({});
-vm.runInContext(readFileSync(path.join(root, 'src/german-time.js'), 'utf8') + '\nglobalThis.api=EC_TIME;', context);
+vm.runInContext(readFileSync(path.join(root, 'src/german-time.js'), 'utf8') + '\nglobalThis.api=ECW_TIME;', context);
 const D = context.api.Date;
 test('deutsche Kalenderwerte und Mitternacht unabhängig vom Rechner', () => {
   for (const zone of ['UTC', 'Asia/Baghdad', 'America/New_York', 'Pacific/Honolulu']) {
-    const code = readFileSync(path.join(root, 'src/german-time.js'), 'utf8') + `\nconst d=new EC_TIME.Date('2026-11-23T23:30:00Z');d.setHours(0,0,0,0);console.log(d.toISOString());`;
+    const code = readFileSync(path.join(root, 'src/german-time.js'), 'utf8') + `\nconst d=new ECW_TIME.Date('2026-11-23T23:30:00Z');d.setHours(0,0,0,0);console.log(d.toISOString());`;
     assert.equal(execFileSync(process.execPath, ['-e', code], { env: { ...process.env, TZ: zone }, encoding: 'utf8' }).trim(), '2026-11-23T23:00:00.000Z');
   }
 });

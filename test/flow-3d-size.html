@@ -2,14 +2,14 @@
 <title>energy-cockpit 3D-Bildgröße Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #67: Die Bilder in den 3D-Kacheln wachsen mit text_size und label_size, statt klein zu bleiben. Battery-Tag heißt wie bei Solar "Inaktiv" (#68). Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?w=Breite&ls=2|ts=sehr_gross) */
 const P=new URLSearchParams(location.search);
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
 const hass={states:{'sensor.pv':S(0),'sensor.grid':S(262),'sensor.bat':S(0),'sensor.soc':S(20,'%'),'sensor.c1':S(98),'sensor.c2':S(0),'sensor.c3':S(0)}};
 const base={style:'3d',pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10},consumers:[{name:'Elektronik',entity:'sensor.c1'},{name:'Trockner',entity:'sensor.c2'},{name:'Waschmaschine',entity:'sensor.c3'}]};
-function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const lines=[];let fail=0;

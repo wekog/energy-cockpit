@@ -2,7 +2,7 @@
 <title>energy-cockpit Kosten je Verbraucher Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft cost_consumers und pv_ac mit gerechneten Stunden. Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
@@ -23,7 +23,7 @@ const hassFor=(o)=>({states:Object.assign({'sensor.w':S(630)},o||{}),language:'d
   (m.statistic_ids||[]).forEach(id=>{if(map[id])r[id]=rows.map(x=>({start:x.t,change:x[map[id]]}));});return r;}});
 const base={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis',grid_price_ct:50,
   cost_consumers:[{name:'Gemessen',icon:'mdi:car-electric',color:'#a78bfa',grid:'sensor.g',battery:'sensor.b',pv:'sensor.p',power:'sensor.w'},{name:'Mix <b>',icon:'mdi:water-boiler',color:'#38bdf8',energy:'sensor.e'}]};
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const t=(e,s)=>{const x=q(e,s);return x?x.textContent.trim():null;};
@@ -96,10 +96,10 @@ async function run(){
   e=mount({...base,pv_ac:true,cost_consumers:{0:{name:'E-Auto',energy:'sensor.e'},1:{name:'Wärmepumpe',energy:'sensor.e'},2:{name:'nur Name'}}},hassFor());await wait(600);await tab(e,'day');
   ok('Assistent: Objekt statt Liste, Eintrag ohne Zähler zählt nicht',e.shadowRoot.querySelectorAll('.ccard').length===2);
   ok('Symbol nach dem Namen',q(e,'.ccard[data-c="0"] ha-icon').getAttribute('icon')==='mdi:car-electric'&&q(e,'.ccard[data-c="1"] ha-icon').getAttribute('icon')==='mdi:heat-pump-outline');
-  const ed=document.createElement('energy-cockpit-stats-card-editor');
+  const ed=document.createElement('energy-cockpit-wekog-stats-card-editor');
   let saved=null;ed.addEventListener('config-changed',ev=>{saved=ev.detail.config;});
   document.body.appendChild(ed);ed.setConfig({pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp'});ed.hass=hassFor();await wait(300);
-  const form=WD.statsForm();
+  const form=ECW_WD.statsForm();
   ok('Alle Felder kennt Verbraucher und Preisverlauf',form.schema.some(f=>f.name==='cost_consumers')&&form.schema.some(f=>f.name==='grid_price_history'));
   ed.remove();
   // Typische Einrichtungsfehler: Hinweis statt still 0 € (#21)

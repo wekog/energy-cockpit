@@ -1,9 +1,9 @@
-/* energy-cockpit-devices-card-editor: Räume und Geräte per Formular anlegen (ha-form je Raum und Gerät).
+/* energy-cockpit-wekog-devices-card-editor: Räume und Geräte per Formular anlegen (ha-form je Raum und Gerät).
    Erweiterte Optionen (Kanäle, Ambilight, Zusatzverbraucher, home_energy ...) bleiben im YAML und gehen nicht verloren. */
 (() => {
-  const { T, setLocale } = WD;
+  const { T, setLocale } = ECW_WD;
 
-  WD.addStrings({
+  ECW_WD.addStrings({
     'ed.d.house_energy_total': 'Hausgesamtverbrauch (Energiezähler)', 'ed.d.comparison_start': 'Messvergleich ab (JJJJ-MM-TT)', 'ed.d.since': 'Gerät zählt ab (JJJJ-MM-TT, optional)', 'ed.d.shared': 'Im Gesamtverbrauch bereits enthalten',
     'ed.d.title': 'Titel', 'ed.d.home': 'Hausverbrauch (Leistung)', 'ed.d.price': 'Strompreis Bezug (Sensor, pro kWh)', 'ed.d.feed': 'Einspeisevergütung (Sensor, pro kWh)', 'ed.d.theme': 'Farbschema', 'ed.d.language': 'Sprache der Karte', 'ed.d.text_size': 'Textgröße', 'ed.d.label_size': 'Größe der Beschriftungen (nur kleine Texte, Zahl z. B. 1,5)', 'ed.d.price_ct': 'oder fester Strompreis (Cent pro kWh)', 'ed.d.feed_ct': 'oder feste Einspeisevergütung (Cent pro kWh)',
     'ed.d.surplus': 'PV-Überschuss (Leistung)', 'ed.d.standby': 'Standby-Schwelle (W)', 'ed.d.fit': 'Auf Bildschirmhöhe skalieren', 'ed.d.period_nav': 'Zurückblättern (Pfeile ‹ › beim Zeitraum)',
@@ -46,7 +46,7 @@
   };
   const suggestRooms = (hass) => {
     const reg = hass.entities || {}, devs = hass.devices || {}, areas = hass.areas || {};
-    const power = WD.wizardList(hass, 'power'), energy = WD.wizardList(hass, 'energy'), sw = WD.wizardList(hass, 'switch');
+    const power = ECW_WD.wizardList(hass, 'power'), energy = ECW_WD.wizardList(hass, 'energy'), sw = ECW_WD.wizardList(hass, 'switch');
     const devOf = (id) => (reg[id] && reg[id].device_id) || '';
     const areaOf = (id) => {
       const r = reg[id];
@@ -193,7 +193,7 @@
       // Allgemein
       const top = this._form([
         txt('title'), ent('home', ['sensor']), ent('house_energy_total', ['sensor']), txt('comparison_start'), ent('grid_price', ['sensor', 'input_number']), numb('grid_price_ct', 0, 200, 0.1), ent('feed_in', ['sensor', 'input_number']), numb('feed_in_ct', 0, 200, 0.1),
-        ent('surplus', ['sensor']), numb('standby_w', 0, 200, 1), bool('fit_screen'), bool('period_nav'), { name: 'theme', selector: { select: { mode: 'dropdown', options: WD.THEME_OPTIONS } } }, { name: 'language', selector: { select: { mode: 'dropdown', options: WD.LANG_OPTIONS } } }, { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } }, numb('label_size', 0.5, 4, 0.1), txt('nav_path'), txt('nav_label'),
+        ent('surplus', ['sensor']), numb('standby_w', 0, 200, 1), bool('fit_screen'), bool('period_nav'), { name: 'theme', selector: { select: { mode: 'dropdown', options: ECW_WD.THEME_OPTIONS } } }, { name: 'language', selector: { select: { mode: 'dropdown', options: ECW_WD.LANG_OPTIONS } } }, { name: 'text_size', selector: { select: { mode: 'dropdown', custom_value: true, options: [{ value: 'normal', label: 'Normal (Standard)' }, { value: 'gross', label: 'Groß' }, { value: 'sehr_gross', label: 'Sehr groß (für Handy und Tablet)' }, { value: '2', label: 'Doppelt (2, auch die großen Werte)' }, { value: '3', label: 'Dreifach (3)' }] } } }, numb('label_size', 0.5, 4, 0.1), txt('nav_path'), txt('nav_label'),
       ], {
         title: c.title || '', home: c.home || '', house_energy_total: c.house_energy_total || '', comparison_start: c.comparison_start || '', grid_price: c.grid_price || '', feed_in: c.feed_in || '', surplus: c.surplus || '', grid_price_ct: c.grid_price_ct === undefined ? '' : c.grid_price_ct, feed_in_ct: c.feed_in_ct === undefined ? '' : c.feed_in_ct,
         standby_w: c.standby_w === undefined ? 15 : c.standby_w, theme: c.theme || 'dunkel', language: c.language || 'auto', text_size: c.text_size === undefined ? 'normal' : String(c.text_size), label_size: c.label_size === undefined ? '' : c.label_size, fit_screen: c.fit_screen !== false, period_nav: c.period_nav === true, nav_path: c.nav_path || '', nav_label: c.nav_label || '',
@@ -265,5 +265,5 @@
     }
   }
 
-  if (!customElements.get('energy-cockpit-devices-card-editor')) customElements.define('energy-cockpit-devices-card-editor', EnergyCockpitDevicesEditor);
+  if (!customElements.get('energy-cockpit-wekog-devices-card-editor')) customElements.define('energy-cockpit-wekog-devices-card-editor', EnergyCockpitDevicesEditor);
 })();

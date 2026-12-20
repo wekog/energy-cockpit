@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>energy-cockpit Prognose im Assistenten Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 /* Prüft die Auswahl für "Prognose heute" im Assistenten (burgl82, #36). Aufruf: ?test=1&still=1 */
 const S=(v,u,o)=>({state:String(v),attributes:Object.assign({unit_of_measurement:u},o||{},{friendly_name:(o&&o.friendly_name)||'x'}),last_updated:'x'});
@@ -15,7 +15,7 @@ const hass={states:{
  'switch.licht':{state:'on',attributes:{friendly_name:'Licht'},last_updated:'x'}}};
 const lines=[];let fail=0;
 const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
-const ids=(k)=>WD.wizardList(hass,k).map(x=>x.id);
+const ids=(k)=>ECW_WD.wizardList(hass,k).map(x=>x.id);
 const f=ids('forecast');
 ok('forecast: kWh-Sensor (Forecast.Solar) wählbar',f.includes('sensor.energy_production_today'),f.join(', '));
 ok('forecast: kWh-Prognose von Solcast wählbar',f.includes('sensor.solcast_forecast_today'));

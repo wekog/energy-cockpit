@@ -2,7 +2,7 @@
 <title>energy-cockpit Heizöl, mehrere Wasserzähler, Zusatzwerte an Gas Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #87 (Heizöl statt Gas: Liter, gas.fuel: oil, kwh_per_l, Zusatzwerte ohne Namen an der Gas-Kachel) und #82 (mehrere Wasserzähler).
    Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?case=extra|w3|w2&style=3d&w=Breite) */
@@ -28,7 +28,7 @@ const cases={
   w1:{...base,water:{entity:'sensor.w1_fl',daily:'sensor.w1_d'}},
   wextra:{...base,water:[{name:'Zisterne',daily:'sensor.w2_d',extra:[{entity:'sensor.kessel_t',no_name:true}]}]},
 };
-function mount(c,w){const host=document.getElementById('host');host.style.width=(w||900)+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+function mount(c,w){const host=document.getElementById('host');host.style.width=(w||900)+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s),qa=(e,s)=>[...e.shadowRoot.querySelectorAll(s)];
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};

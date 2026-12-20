@@ -2,7 +2,7 @@
 <title>energy-cockpit Statistik: Heute, Rekordtag, pv_lifetime, Nachkommastellen</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft "Heute" (#28: keine Werte des Monats stehen lassen, Rückfall auf die Gesamtzähler, Hinweise), Rekordtag aus beiden Quellen (#26),
    pv_lifetime (#28) und decimals (#25). Aufruf: ?test=1&still=1. Ohne test zeigt die Seite die Karte, &fall=fehlt|gross|mehr */
@@ -20,7 +20,7 @@ function hassFor(st,opt){opt=opt||{};return {states:Object.assign({'sensor.pv':S
     else if(m.period==='hour'&&m.types.includes('state'))r[id]=opt.noHours?[]:(HR[id]||[]).map(([t,c,s])=>({start:t,change:c,state:s}));
     else r[id]=[];});return r;}};}
 const base={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',grid_price_ct:30,feed_in_ct:8};
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const t=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};

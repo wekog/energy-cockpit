@@ -2,7 +2,7 @@
 <title>Energy-Cockpit Raum-Abrechnung Zusatzfunktionen</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}</style></head>
 <body><div id="host"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 const S=(state,a)=>({state:String(state),attributes:a||{},last_changed:new Date().toISOString(),last_updated:'x'});
 const states={
@@ -36,7 +36,7 @@ const cfg={title:'Büro Keller',subtitle:'Strommiete',price:'input_number.price'
 // #130: ?colors=1 zeigt eigene Farben der Herkunft (wie in der Statistik-Karte), battery_charge statt battery prüft die Ersatzregel
 if (new URLSearchParams(location.search).get('colors')==='peter') cfg.colors={pv:'255, 180, 0',battery:'70, 180, 140',grid_import:'70, 130, 180',grid_export:'187, 255, 35'};
 else if (new URLSearchParams(location.search).get('colors')) cfg.colors={grid_import:'#4a90d9',battery_charge:'#34d399',pv:'#f59e0b'};
-const c=document.createElement('energy-cockpit-room-card');c.setConfig(cfg);document.getElementById('host').appendChild(c);c.hass=hass;
+const c=document.createElement('energy-cockpit-wekog-room-card');c.setConfig(cfg);document.getElementById('host').appendChild(c);c.hass=hass;
 window.card=c;
 // Für Screenshots: ?show=head,kpis,0,1 zeigt nur die genannten Bereiche (Zahlen = Panel-Index)
 const sh = new URLSearchParams(location.search).get('show');

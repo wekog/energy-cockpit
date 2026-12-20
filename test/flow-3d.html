@@ -2,7 +2,7 @@
 <title>energy-cockpit 3D-Ansicht Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft style: 3d. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?case=normal|strings|stapel|via|zwei|flach, &w=Breite, &kurz=1, &theme=hell) */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
@@ -20,7 +20,7 @@ const cases={
   voll:{...base,pv:{entity:'sensor.pv',strings:[{entity:'sensor.s1w',name:'S1'},{entity:'sensor.s2w',name:'S2'}]},consumer_groups:Array.from({length:11},(_,i)=>({name:'Gruppe '+(i+1),items:[{name:'Licht',entity:'sensor.wp'},{name:'Steckdose',entity:'sensor.pv2'}]}))},
   gruppen:{...base,consumer_groups:[{name:'Küche',items:[{name:'Herd',entity:'sensor.wp'}]},{name:'Büro',items:[{name:'PC',entity:'sensor.pv2'}]}],consumers:[{name:'WP',entity:'sensor.wp'}]},
 };
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s),qa=(e,s)=>[...e.shadowRoot.querySelectorAll(s)];
 const lines=[];let fail=0;

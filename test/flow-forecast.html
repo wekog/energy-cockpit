@@ -2,7 +2,7 @@
 <title>energy-cockpit PV-Prognose, Solar-Rest und Fußzeile</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft PV-Prognose morgen/übermorgen (#22), Solarstrom ohne Ziel (#23) und die Fußzeile bei sehr großer Schrift. Aufruf: ?test=1&still=1
    Ohne test zeigt die Seite die Karte: &style=3d, &w=Breite, &kurz=1, &ts=sehr_gross */
@@ -12,7 +12,7 @@ const base={pv:{entity:'sensor.pv',name:'PV-Anlage',daily:'sensor.dpv',forecast_
   battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10,daily_charge:'sensor.dchg',daily_discharge:'sensor.ddis'},home:{daily:'sensor.dhome'},fit_screen:false};
 const st0={'sensor.pv':S(2100),'sensor.grid':S(380),'sensor.bat':S(-640),'sensor.soc':S(64,'%'),'sensor.dpv':D(24.6),'sensor.dimp':D(1.2),'sensor.dexp':D(9.8),'sensor.dchg':D(6.1),'sensor.ddis':D(4.2),'sensor.dhome':D(14.1),'sensor.fc1':D(18.4),'sensor.fc2':D(21700,'Wh')};
 const hassFor=(o)=>({states:Object.assign({},st0,o||{}),language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})});
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const t=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};

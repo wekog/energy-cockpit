@@ -2,7 +2,7 @@
 <title>energy-cockpit Kosten je Verbraucher mit zweitem Zähler Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #44: grid2_total (zum Beispiel Niedertarif-Zähler) zählt bei "Kosten je Verbraucher" zum Netzbezug und wird mit grid2_price bewertet.
    Heute 00 Uhr: Hochtarif-Zähler 1 kWh zu 30 ct, Niedertarif-Zähler 1 kWh zu 20 ct, Verbraucher 1 kWh nach Haus-Mix. Aufruf: ?test=1&still=1 */
@@ -18,7 +18,7 @@ const hassFor=()=>({states:{'sensor.w':S(500)},language:'de',locale:{language:'d
   (m.statistic_ids||[]).forEach(id=>{if(map[id]&&d0>=from&&d0<to)r[id]=[{start:d0,change:row[map[id]]}];});return r;}});
 const base={pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',battery_charge_total:'sensor.chg',battery_discharge_total:'sensor.dis',grid_price_ct:30,
   cost_consumers:[{name:'Mix',icon:'mdi:water-boiler',color:'#38bdf8',energy:'sensor.e'}]};
-function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassFor();return e;}
+function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hassFor();return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const t=(e,s)=>{const x=q(e,s);return x?x.textContent.trim():null;};

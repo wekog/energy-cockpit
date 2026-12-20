@@ -2,7 +2,7 @@
 <title>energy-cockpit Kurzansicht mit Zusatzinfos</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host" style="width:980px"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 /* compact: info (#95): alle Zeilen sichtbar, Karte passt auf die Hoehe, zwei Speicher mit gleichem Abstand. Aufruf: ?test=1&still=1 */
 const V=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
@@ -12,7 +12,7 @@ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
 async function run(){
   const host=document.getElementById('host');
-  const make=async(c)=>{host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(c);host.appendChild(e);e.hass=hass;await wait(900);e._forceFit=true;e._layout();await wait(100);return e;};
+  const make=async(c)=>{host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(c);host.appendChild(e);e.hass=hass;await wait(900);e._forceFit=true;e._layout();await wait(100);return e;};
   const shown=(e,sel)=>[...e.shadowRoot.querySelectorAll(sel)].filter((x)=>x.offsetParent&&x.getBoundingClientRect().height>0).length;
   let e=await make(cfg);const r=e.shadowRoot,w=r.querySelector('.wrap');
   ok('Klassen cmp und cmpd',w.classList.contains('cmp')&&w.classList.contains('cmpd'),w.className);

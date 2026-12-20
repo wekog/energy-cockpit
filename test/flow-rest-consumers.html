@@ -2,13 +2,13 @@
 <title>energy-cockpit Nicht erfasst bei einzelnen Verbrauchern Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft die Kachel "Nicht erfasst" bei consumers ohne Gruppen (hide_rest: false). Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?w=Breite&compact=immer) */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
 const hass={states:{'sensor.pv':S(1000),'sensor.grid':S(200),'sensor.a':S(300),'sensor.b':S(200),'sensor.c':S(50)},language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[],callWS:async()=>({})};
 const base={pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},consumers:[{name:'A',entity:'sensor.a'},{name:'B',entity:'sensor.b'}]};
-function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+function mount(c){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;
 const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};

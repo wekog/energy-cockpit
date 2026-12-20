@@ -2,7 +2,7 @@
 <title>energy-cockpit Warum-Erklärung Solar und Batterie Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1100px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #50: "?" an Solar und Batterie (why: true, Liste oder Name) und die Erklärungen dort.
    Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&case=tag|nacht|laedt|leer&open=pv|bat) */
@@ -16,7 +16,7 @@ const hassFor=(o)=>{const v=Object.assign({},base,o||{});return {states:{'sensor
 const cfg=(o)=>Object.assign({why:true,style:'3d',pv:{entity:'sensor.pv',daily:'sensor.pvd',forecast:'sensor.fc0',forecast_tomorrow:'sensor.fc1'},grid:{entity:'sensor.grid'},
   battery:{name:'Hausspeicher',power:'sensor.bat',soc:'sensor.soc',capacity_kwh:8,reserve_pct:10,max_pct:100},home:{entity:'sensor.home'},weather:'weather.home',
   consumers:[{name:'Wassererhitzer',entity:'sensor.wh'},{name:'Kühlschrank',entity:'sensor.kk'}]},o||{});
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s),qa=(e,s)=>[...e.shadowRoot.querySelectorAll(s)];
 const txt=(e)=>{const d=q(e,'.wdlg');return d?d.textContent.replace(/\s+/g,' ').trim():'';};

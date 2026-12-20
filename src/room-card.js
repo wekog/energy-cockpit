@@ -1,25 +1,25 @@
-/* energy-cockpit-room-card: Raum-Abrechnung. Verbrauch und Kosten eines Raums (z. B. vermietetes Büro) je Woche, Monat, Jahr und Vorjahr,
+/* energy-cockpit-wekog-room-card: Raum-Abrechnung. Verbrauch und Kosten eines Raums (z. B. vermietetes Büro) je Woche, Monat, Jahr und Vorjahr,
    getrennt nach Bereichen (Zählern) UND nach Herkunft der Energie (Netz, Batterie, PV). Der Herkunfts-Mix wird stundenweise aus dem Haus-Mix bestimmt:
    in jeder Stunde bekommt jeder Verbraucher denselben Anteil aus Netz, Batterie und PV wie das ganze Haus. */
 (() => {
-  const Date = EC_TIME.Date;
-  const { nf, esc, rgb, T, setLocale, cur } = WD;
-  const monthShort = (m) => new Date(2020, m, 1).toLocaleDateString(WD.state.loc, { month: 'short' }).replace(/\.$/, '');
-  const monthLong = (m) => new Date(2020, m, 1).toLocaleDateString(WD.state.loc, { month: 'long' });
-  const dayShort = (d) => new Date(2020, 0, 5 + d).toLocaleDateString(WD.state.loc, { weekday: 'short' }).replace(/\.$/, '');
+  const Date = ECW_TIME.Date;
+  const { nf, esc, rgb, T, setLocale, cur } = ECW_WD;
+  const monthShort = (m) => new Date(2020, m, 1).toLocaleDateString(ECW_WD.state.loc, { month: 'short' }).replace(/\.$/, '');
+  const monthLong = (m) => new Date(2020, m, 1).toLocaleDateString(ECW_WD.state.loc, { month: 'long' });
+  const dayShort = (d) => new Date(2020, 0, 5 + d).toLocaleDateString(ECW_WD.state.loc, { weekday: 'short' }).replace(/\.$/, '');
   const SRC = [['room.grid', '255,92,122'], ['room.battery', '96,165,250'], ['room.pv', '255,197,61']];
   // #130: colors wie in Statistik und Geräten für die Herkunft: grid_import, battery (ohne battery gilt battery_charge), pv. Ohne colors die Standardfarben
   const srcOf = (c) => {
     const col = c && c.colors && typeof c.colors === 'object' ? c.colors : {};
     const v = [col.grid_import, col.battery || col.battery_charge, col.pv];
-    return SRC.map((s, i) => [s[0], WD.accentRgb(v[i]) || s[1]]);
+    return SRC.map((s, i) => [s[0], ECW_WD.accentRgb(v[i]) || s[1]]);
   };
   const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const fk = (v) => nf(v, v < 10 ? 2 : v < 100 ? 1 : 0);
   const fe = (v) => nf(v, 2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // #148: abgeschlossene Tage im Browser merken. Schlüssel mit Kartenversion, ältere Versionen werden aufgeräumt
-  const RCACHE = 'ecr:__ECV__:', RMEM = new Map();
+  const RCACHE = 'ecw-room:__ECV__:', RMEM = new Map();
   const rHash = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = (Math.imul(x, 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
   const rGet = (k) => {
     if (RMEM.has(k)) return RMEM.get(k);
@@ -29,7 +29,7 @@
     RMEM.set(k, v);
     try {
       const ls = window.localStorage;
-      Object.keys(ls).forEach((x) => { if (x.startsWith('ecr:') && !x.startsWith(RCACHE)) ls.removeItem(x); });
+      Object.keys(ls).forEach((x) => { if (x.startsWith('ecw-room:') && !x.startsWith(RCACHE)) ls.removeItem(x); });
       // Jede Raum-Karte hat einen Eintrag: nur die neuesten behalten
       const at = (x) => { try { return JSON.parse(ls.getItem(x)).at || 0; } catch (e) { return 0; } };
       Object.keys(ls).filter((x) => x.startsWith(RCACHE) && x !== k).sort((a, b) => at(b) - at(a)).slice(10).forEach((x) => ls.removeItem(x));
@@ -38,7 +38,7 @@
   };
 
   const CSS = `
-${WD.themeCss()}:host{display:block;--acc:245,158,11}
+${ECW_WD.themeCss()}:host{display:block;--acc:245,158,11}
 ha-card{display:block;background:radial-gradient(120% 80% at 50% 0%,var(--bg1) 0%,var(--bg0) 65%);border-radius:28px;overflow:hidden;border:1px solid rgba(var(--ov),.06);color:var(--txt);font-family:Inter,var(--ha-font-family-body,system-ui),sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{padding:22px;box-sizing:border-box}
 header{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:16px}
@@ -123,7 +123,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 `;
 
-  WD.addStrings({
+  ECW_WD.addStrings({
     'room.title': 'Raum-Abrechnung', 'room.week': 'Diese Woche', 'room.month': 'Dieser Monat', 'room.year': 'Dieses Jahr', 'room.prev': 'Vorjahr',
     'room.tab.week': 'Woche', 'room.tab.month': 'Monat', 'room.tab.year': 'Jahr', 'room.tab.prev': 'Vorjahr',
     'room.sum': 'Summe', 'room.loading': 'Daten werden geladen …', 'room.loading_hist': 'ältere Monate werden geladen …',
@@ -167,14 +167,14 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
       void ids;
       return { title: 'Raum' }; // Die Karte startet im Einrichtungsassistenten
     }
-    static getConfigElement() { return document.createElement('energy-cockpit-room-card-editor'); }
+    static getConfigElement() { return document.createElement('energy-cockpit-wekog-room-card-editor'); }
     setConfig(c) {
-      WD.applyTheme(this, c, this._hass);
+      ECW_WD.applyTheme(this, c, this._hass);
       const arr = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map((k) => v[k]) : []));
       const devs = arr(c && c.devices).filter((d) => d && d.energy);
       if (!devs.length) {
         this._c = null;
-        this.shadowRoot.innerHTML = '<style>' + WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + T('room.title') + '</b><div style="margin-top:8px;opacity:.8">' + T('room.unconf') + '</div></ha-card>';
+        this.shadowRoot.innerHTML = '<style>' + ECW_WD.themeCss() + 'ha-card{padding:22px;border-radius:24px;background:var(--panel);color:var(--txt);font-family:system-ui,sans-serif}b{color:#60a5fa}</style><ha-card><b>Energy-Cockpit ' + T('room.title') + '</b><div style="margin-top:8px;opacity:.8">' + T('room.unconf') + '</div></ha-card>';
         return;
       }
       // Unterposten (devices[].items): eigener Zähler innerhalb eines Bereichs, zählt nicht doppelt zur Summe
@@ -187,9 +187,9 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
       if (this._hass) this._load();
     }
     set hass(h) {
-      WD.applyTheme(this, null, h);
+      ECW_WD.applyTheme(this, null, h);
       setLocale(h, this._c);
-      const localeSignature = [WD.state.loc, WD.state.nloc, WD.state.lang, WD.state.currency, WD.state.h12].join('|');
+      const localeSignature = [ECW_WD.state.loc, ECW_WD.state.nloc, ECW_WD.state.lang, ECW_WD.state.currency, ECW_WD.state.h12].join('|');
       const localeChanged = this._localeSignature !== localeSignature;
       this._localeSignature = localeSignature;
       this._hass = h;
@@ -202,13 +202,13 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     _watt(d) {
       const h = this._hass;
       if (!d || !d.power || !h || !h.states[d.power]) return null;
-      const w = WD.watt(h, d.power);
+      const w = ECW_WD.watt(h, d.power);
       // power_minus (Differenz, z. B. Zählerkaskade): power - power_minus (+ power_plus), nie negativ
       const L = (v) => (Array.isArray(v) ? v : v ? [v] : []), mi = L(d.power_minus);
       if (!mi.length || w === null) return w;
       let s = 0;
-      for (let i = 0; i < mi.length; i++) { const m = WD.watt(h, mi[i]); if (m === null) return null; s += m; }
-      return Math.max(0, w - s + L(d.power_plus).reduce((a, id) => a + (WD.watt(h, id) || 0), 0));
+      for (let i = 0; i < mi.length; i++) { const m = ECW_WD.watt(h, mi[i]); if (m === null) return null; s += m; }
+      return Math.max(0, w - s + L(d.power_plus).reduce((a, id) => a + (ECW_WD.watt(h, id) || 0), 0));
     }
     _wcls(w) {
       const warn = this._rate(this._c.watt_warn, 300), high = this._rate(this._c.watt_high, 800);
@@ -278,7 +278,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
         const rowVal = (d, row) => (L(d.energy_minus).length ? Math.max(0, (row[d.energy] || 0) - sumRow(row, d.energy_minus) + sumRow(row, d.energy_plus)) : (row[d.energy] || 0));
         const now = new Date(), y = now.getFullYear(), start = new Date(y - 1, 0, 1), td0 = new Date(y, now.getMonth(), now.getDate());
         const ts = (x) => (typeof x.start === 'number' ? x.start : Date.parse(x.start));
-        const stat = (period, list, from, to) => h.callWS({ type: 'recorder/statistics_during_period', start_time: from.toISOString(), ...(to ? { end_time: to.toISOString() } : {}), period, statistic_ids: list, types: ['change'], ...WD.statUnits(c) });
+        const stat = (period, list, from, to) => h.callWS({ type: 'recorder/statistics_during_period', start_time: from.toISOString(), ...(to ? { end_time: to.toISOString() } : {}), period, statistic_ids: list, types: ['change'], ...ECW_WD.statUnits(c) });
         const he = c.home_energy || {};
         const srcIds = ['pv', 'import', 'export', 'charge', 'discharge'].map((k) => he[k]).filter(Boolean);
         this._hasMix = !!(he.import && (he.pv || he.discharge));
@@ -373,7 +373,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
           if (firstTs !== null) save();
         }
       } catch (e) {
-        console.warn('energy-cockpit-room-card: load failed', e);
+        console.warn('energy-cockpit-wekog-room-card: load failed', e);
         this._loadedAt = Date.now() - 12 * 60 * 1000;
         this._days = this._days || {};
         this._partial = false;
@@ -471,8 +471,8 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     }
     _csv() {
       const c = this._c, tab = this._tab, b = this._buckets(tab);
-      const num = (v) => v.toLocaleString(WD.state.nloc, { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
-      const money = (v) => v.toLocaleString(WD.state.nloc, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+      const num = (v) => v.toLocaleString(ECW_WD.state.nloc, { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
+      const money = (v) => v.toLocaleString(ECW_WD.state.nloc, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
       const head = [T('room.csv.period'), T('room.csv.total'), T('room.csv.grid'), T('room.csv.battery'), T('room.csv.pv'), T('room.csv.cost') + ' ' + cur(), T('room.csv.import_cost') + ' ' + cur()].concat(c.devices.map((d) => (d.name || d.energy) + ' kWh'), c.items.map((x) => (c.devices[x.parent].name || c.devices[x.parent].energy) + ': ' + (x.name || x.energy) + ' kWh'));
       const rows = b.map((x) => {
         const r = this._calc(x.from, x.to, x.fee);
@@ -703,7 +703,7 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
           <div class="panel"><span class="lbl">${T('room.chart')}</span><div class="tw"><table><thead>${th}</thead><tbody>${trs}${sumRow}</tbody></table></div></div>
           <div class="panel"><span class="lbl">${T('room.by_area')}</span><div class="tw"><table><thead><tr><th>${T('room.area')}</th><th>kWh</th>${mix ? `<th>${T('room.grid_label')}</th><th>${T('room.battery_label')}</th><th>${T('room.pv')}</th>` : ''}<th>${CUR}</th></tr></thead><tbody>${devRows}</tbody></table></div>
             <div class="note">${priceTxt}${full}<br>${explain}</div>
-            <div class="foot"><span>${this._first ? `${T('room.since')} ${new Date(this._first + 'T00:00:00').toLocaleDateString(WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' })}` : ''}${this._partial ? ` · ${T('room.loading_hist')}` : ''}</span><span class="btn" data-csv="1">${T('room.csv')}</span></div></div>${ex.bottom}`;
+            <div class="foot"><span>${this._first ? `${T('room.since')} ${new Date(this._first + 'T00:00:00').toLocaleDateString(ECW_WD.state.loc, { day: '2-digit', month: '2-digit', year: 'numeric' })}` : ''}${this._partial ? ` · ${T('room.loading_hist')}` : ''}</span><span class="btn" data-csv="1">${T('room.csv')}</span></div></div>${ex.bottom}`;
       }
       const sub = c.subtitle !== undefined ? c.subtitle : T('room.subtitle');
       this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="wrap">
@@ -723,9 +723,9 @@ tr.sub td{font-size:.68rem;color:rgb(var(--mut));text-align:left;border-top:0;pa
     }
   }
 
-  if (!customElements.get('energy-cockpit-room-card')) {
-    customElements.define('energy-cockpit-room-card', EnergyCockpitRoomCard);
+  if (!customElements.get('energy-cockpit-wekog-room-card')) {
+    customElements.define('energy-cockpit-wekog-room-card', EnergyCockpitRoomCard);
     window.customCards = window.customCards || [];
-    window.customCards.push({ type: 'energy-cockpit-room-card', name: 'Energy-Cockpit Raum-Abrechnung', description: 'Verbrauch und Kosten eines Raums je Woche, Monat, Jahr und Vorjahr, je Bereich und mit Herkunft Netz, Batterie und PV (z. B. Strommiete)', preview: false });
+    window.customCards.push({ type: 'energy-cockpit-wekog-room-card', name: 'Energy-Cockpit (wekog) Raum-Abrechnung', description: 'Verbrauch und Kosten eines Raums je Woche, Monat, Jahr und Vorjahr, je Bereich und mit Herkunft Netz, Batterie und PV (z. B. Strommiete)', preview: false });
   }
 })();

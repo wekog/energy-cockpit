@@ -2,7 +2,7 @@
 <title>energy-cockpit Geräte: Zurückblättern (period_nav, #138)</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}#host{width:var(--w,900px)}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* period_nav (#138): Pfeile ‹ › blättern im Zeitraum. Statistik: Gerät A 1 kWh je Tag, im November 2 kWh je Tag.
    Aufruf: ?test=1, ohne test zeigt die Seite die Karte (&w=Breite, &p=month) */
@@ -21,10 +21,10 @@ const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},
 const cfg={home:'sensor.house',grid_price_ct:30,rooms:[{name:'Keller',devices:[{name:'WP Heizen',entity:'switch.a',power:'sensor.a_p',energy:'sensor.a_e',type:'heat'},{name:'WP Warmwasser',entity:'switch.b',power:'sensor.b_p',energy:'sensor.b_e',type:'heat'}]}]};
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
-function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-devices-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-wekog-devices-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 async function run(){
-  try{localStorage.setItem('energy-cockpit-devices-period','month');}catch(e){}
+  try{localStorage.setItem('energy-cockpit-wekog-devices-period','month');}catch(e){}
   let e=mount(cfg);await wait(1200);
   ok('ohne period_nav: keine Pfeile',!q(e,'.pnav'),'');
   e=mount({...cfg,period_nav:true});await wait(1200);
@@ -55,5 +55,5 @@ async function run(){
   document.getElementById('res').textContent=`${fail?'FEHLER '+fail:'ALLE OK'}\n`+lines.join('\n');
 }
 if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
-else{try{localStorage.setItem('energy-cockpit-devices-period',P.get('p')||'month');}catch(e){}mount({...cfg,period_nav:true});}
+else{try{localStorage.setItem('energy-cockpit-wekog-devices-period',P.get('p')||'month');}catch(e){}mount({...cfg,period_nav:true});}
 </script></body></html>

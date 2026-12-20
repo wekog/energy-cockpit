@@ -2,14 +2,14 @@
 <title>energy-cockpit Speicher hinter dem Zaehler Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft behind_meter und den Rückfall bei negativem home.entity mit den Werten aus #15. Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'},last_updated:'x'});
 // PV 195 W, Netz 3 W, Viessmann-Batterie entlädt 207 W, Zendure lädt oder gibt ab
 const hassFor=(k)=>({states:{'sensor.pv':S(195),'sensor.grid':S(k.grid===undefined?3:k.grid),'sensor.main':S(-207),'sensor.soc':S(40,'%'),'sensor.zch':S(k.ch||0),'sensor.zdis':S(k.dis||0),'sensor.zsoc':S(50,'%'),'sensor.haus':S(k.home===undefined?0:k.home),'sensor.pvd':S(6,'kWh'),'sensor.imp':S(2,'kWh'),'sensor.exp':S(0,'kWh'),'sensor.mch':S(1,'kWh'),'sensor.mdis':S(3,'kWh'),'sensor.zdch':S(4,'kWh'),'sensor.zddis':S(0,'kWh')},language:'de',locale:{language:'de'},config:{currency:'EUR'},callWS:async()=>({})});
 const cfg=(bm,extra)=>({pv:{entity:'sensor.pv',daily:'sensor.pvd'},grid:{entity:'sensor.grid',daily_import:'sensor.imp',daily_export:'sensor.exp'},battery:{power:'sensor.main',soc:'sensor.soc',capacity_kwh:10,daily_charge:'sensor.mch',daily_discharge:'sensor.mdis'},batteries:[{name:'Zendure',power_charge:'sensor.zch',power_discharge:'sensor.zdis',soc:'sensor.zsoc',capacity_kwh:2,daily_charge:'sensor.zdch',daily_discharge:'sensor.zddis',behind_meter:bm}],consumers:[{name:'Rest',entity:'sensor.grid'}],...(extra||{})});
-function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(c);host.appendChild(e);e.hass=h;return e;}
+function mount(c,h){const host=document.getElementById('host');host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(c);host.appendChild(e);e.hass=h;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const num=(t)=>parseInt(String(t).replace(/\D/g,''),10);
 const homeW=(e)=>num(e.shadowRoot.querySelector('.core .num').textContent);

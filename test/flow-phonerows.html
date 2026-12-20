@@ -2,7 +2,7 @@
 <title>energy-cockpit zwei Verbraucher am Handy Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{width:393px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 /* #119: Ist die Karte am Handy am kleinsten Massstab, stehen hoechstens zwei Verbraucher je Reihe. Die erste Karte der Seite wird eingepasst. Aufruf: ?test=1&still=1 */
 const S=(v,u)=>({state:String(v),attributes:{unit_of_measurement:u||'W'}});
@@ -17,7 +17,7 @@ const q=(e,s)=>e.shadowRoot.querySelector(s);
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(v?'':(x!==undefined?' -> '+x:'')));};
 const rows=(e)=>{const r={};e.shadowRoot.querySelectorAll('.consumers>.cons').forEach(c=>{const b=c.getBoundingClientRect();(r[Math.round(b.top)]=r[Math.round(b.top)]||[]).push(Math.round(b.width));});return Object.values(r);};
 async function run(){
-  const e=mount('energy-cockpit-flow-card',{...cfg,fit_margin:innerHeight-400},393);await wait(3000);
+  const e=mount('energy-cockpit-wekog-flow-card',{...cfg,fit_margin:innerHeight-400},393);await wait(3000);
   const two=()=>rows(e).length===2&&rows(e).every(r=>r.length===2);
   ok('Kleinster Massstab: zwei Verbraucher je Reihe',e._scale<=0.551&&two(),e._scale+' / '+JSON.stringify(rows(e)));
   for(let i=0;i<3;i++){e._forceFit=true;e._layout();}await wait(500);
@@ -28,5 +28,5 @@ async function run(){
 }
 const P=new URLSearchParams(location.search);
 if(P.get('test')){run().catch(x=>{document.getElementById('res').textContent='FEHLER '+x+' '+(x&&x.stack);});}
-else{mount('energy-cockpit-flow-card',cfg,393);}
+else{mount('energy-cockpit-wekog-flow-card',cfg,393);}
 </script></body></html>

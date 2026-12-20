@@ -2,7 +2,7 @@
 <title>energy-cockpit Ruhende Verbraucher ausblenden (hide_zero) Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft hide_zero: Verbraucher, Gruppen und Gruppeneinträge unter on_w verschwinden (nach hide_zero_delay), erscheinen sofort wieder,
    zählen weiter zum Hausverbrauch. Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?hz=1) */
@@ -13,7 +13,7 @@ const hassFor=(o)=>{const v=Object.assign({},st0,o||{});const s={};Object.keys(v
 const cfg=(o)=>Object.assign({pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},home:{entity:'sensor.h'},hide_zero:true,hide_zero_delay:0,
   consumers:[{name:'Aktiv',entity:'sensor.c0'},{name:'Aus',entity:'sensor.c1'},{name:'Kaum',entity:'sensor.c2'},{name:'Nur Zusatz',secondary:'sensor.c0'}],
   consumer_groups:[{name:'Gruppe 1',items:[{name:'Eins',entity:'sensor.g0a'},{name:'Zwei',entity:'sensor.g0b'}]},{name:'Gruppe 2',items:[{name:'Drei',entity:'sensor.g1a'},{name:'Vier',entity:'sensor.g1b'}]}]},o||{});
-function mount(c,h){const host=document.getElementById('host');host.style.width='1000px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
+function mount(c,h){const host=document.getElementById('host');host.style.width='1000px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=h||hassFor();return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const shown=(e,sel)=>{const x=q(e,sel);return !!x&&getComputedStyle(x).display!=='none';};

@@ -2,7 +2,7 @@
 <title>energy-cockpit Update 0.49.0 Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:900px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft 0.49.0: Fußzeile der Statistik (Solar gesamt zuerst), Batterietemperatur ausblenden, "Anteil Grundpreis", "Nicht erfasst" bei den Kosten pro Verbraucher (#95),
    Monat antippen (#117), CO2 in Statistik und Energiefluss (#115), W je kWp (#114), Uhrzeit so groß wie die Überschrift. Aufruf: ?test=1&still=1 */
@@ -28,7 +28,7 @@ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const tx=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(v?'':(x!==undefined?' -> '+x:'')));};
-const sc='energy-cockpit-stats-card',fc='energy-cockpit-flow-card';
+const sc='energy-cockpit-wekog-stats-card',fc='energy-cockpit-wekog-flow-card';
 async function run(){
   let e=mount(sc,{...sbase,grid_base_fee:12},hassStats);await wait(2500);
   const labs=Array.from(e.shadowRoot.querySelectorAll('footer .stat .lbl')).map(x=>x.textContent.trim());

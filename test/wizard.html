@@ -10,7 +10,7 @@ html,body{margin:0;background:#111;color:#e1e1e1;font-family:Roboto,system-ui,sa
 </style></head>
 <body>
 <div class="dlg"><div class="hd"><span id="ttl">Karte konfigurieren</span><small>Energy-Cockpit</small></div><div class="bd" id="host"></div></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 // Nachbau von ha-form (nur für die Screenshots): zeigt Felder und Werte wie das Formular von Home Assistant
 customElements.define('ha-form', class extends HTMLElement {
@@ -63,8 +63,8 @@ const CFG = {
   room: { title: 'Büro Keller', devices: [{ energy: 'sensor.buro_1_energie', name: 'Arbeitsplätze' }, { energy: 'sensor.buro_2_energie', name: 'Chillecke' }],
           home_energy: { pv: 'sensor.pv_gesamt_energie', import: 'sensor.netzbezug_gesamt', export: 'sensor.einspeisung_gesamt', charge: 'sensor.batterie_geladen_gesamt', discharge: 'sensor.batterie_entladen_gesamt' } },
 };
-const TAGS = { flow: 'energy-cockpit-flow-card-editor', devices: 'energy-cockpit-devices-card-editor', stats: 'energy-cockpit-stats-card-editor', room: 'energy-cockpit-room-card-editor' };
-const TYPE = { flow: 'custom:energy-cockpit-flow-card', devices: 'custom:energy-cockpit-devices-card', stats: 'custom:energy-cockpit-stats-card', room: 'custom:energy-cockpit-room-card' };
+const TAGS = { flow: 'energy-cockpit-wekog-flow-card-editor', devices: 'energy-cockpit-wekog-devices-card-editor', stats: 'energy-cockpit-wekog-stats-card-editor', room: 'energy-cockpit-wekog-room-card-editor' };
+const TYPE = { flow: 'custom:energy-cockpit-wekog-flow-card', devices: 'custom:energy-cockpit-wekog-devices-card', stats: 'custom:energy-cockpit-wekog-stats-card', room: 'custom:energy-cockpit-wekog-room-card' };
 const base = Object.assign({ type: TYPE[card] }, JSON.parse(JSON.stringify(CFG[cfgName] || {})));
 const ed = document.createElement(TAGS[card]);
 document.getElementById('host').appendChild(ed);

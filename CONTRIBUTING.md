@@ -2,7 +2,7 @@
 
 Schön, dass du helfen möchtest! Fehlerberichte, Ideen, Übersetzungen und Pull Requests sind willkommen. Viele Funktionen, zum Beispiel die Kurzansicht fürs Handy, sind aus Wünschen der Nutzer entstanden.
 
-> **English summary:** Bug reports, ideas, translations and pull requests are welcome. The source lives in `src/`, `dist/energy-cockpit.js` is generated with `node tools/build.mjs`. Open the pages in `test/` in a browser to try your changes without Home Assistant. Escape every config value or entity attribute with `esc()` before it goes into `innerHTML`. Issues and pull requests in English are fine.
+> **English summary:** Bug reports, ideas, translations and pull requests are welcome. The source lives in `src/`, `dist/energy-cockpit-wekog.js` is generated with `node tools/build.mjs`. Open the pages in `test/` in a browser to try your changes without Home Assistant. Escape every config value or entity attribute with `esc()` before it goes into `innerHTML`. Issues and pull requests in English are fine.
 
 ## Ohne Programmieren helfen
 
@@ -19,10 +19,10 @@ Du brauchst nur [Node.js](https://nodejs.org/) (ab Version 18) und einen Browser
 2. Im Ordner `src/` ändern.
 3. Bauen:
    ```bash
-   node tools/build.mjs     # erzeugt dist/energy-cockpit.js
+   node tools/build.mjs     # erzeugt dist/energy-cockpit-wekog.js
    npm run check            # Syntaxprüfung der gebauten Datei
    ```
-4. Testen: eine Seite aus `test/` direkt im Browser öffnen (Doppelklick genügt). Sie lädt `dist/energy-cockpit.js` mit Beispieldaten.
+4. Testen: eine Seite aus `test/` direkt im Browser öffnen (Doppelklick genügt). Sie lädt `dist/energy-cockpit-wekog.js` mit Beispieldaten.
 5. Pull Request stellen und kurz beschreiben, was sich ändert, am besten mit Screenshot.
 
 ## Aufbau
@@ -30,7 +30,7 @@ Du brauchst nur [Node.js](https://nodejs.org/) (ab Version 18) und einen Browser
 | Ordner / Datei | Inhalt |
 |---|---|
 | `src/` | Quellcode, eine Datei je Karte und Editor plus gemeinsame Teile (`common.js`, `i18n.js`, `wizard.js`, `editor-kit.js`) |
-| `dist/energy-cockpit.js` | **Wird gebaut, nicht von Hand ändern.** Alle Dateien aus `src/` in der Reihenfolge aus `tools/build.mjs`. HACS lädt diese Datei. |
+| `dist/energy-cockpit-wekog.js` | **Wird gebaut, nicht von Hand ändern.** Alle Dateien aus `src/` in der Reihenfolge aus `tools/build.mjs`. HACS lädt diese Datei. |
 | `test/` | Testseiten mit Beispieldaten, siehe unten |
 | `docs/` | Anleitungen (`INSTALLATION.md`, `KONFIGURATION.md`, `ABRECHNUNG.md`), Handout und Bilder in `docs/img/` |
 | `tools/` | Build-Skript und Hilfsskripte für die Screenshots der Doku |
@@ -65,7 +65,7 @@ Für die Handy-Ansicht das Browserfenster schmaler als 600 px machen oder die Ge
   3. in `docs/KONFIGURATION.md` und, wenn sie für viele wichtig ist, in der `README.md`
   4. als Eintrag im `CHANGELOG.md`
 - **Texte der Oberfläche** stehen in `src/i18n.js`, `src/devices-i18n.js` und `src/stats-i18n.js` und werden mit `T('schlüssel')` abgerufen.
-- **`dist/energy-cockpit.js` mit committen**, nachdem du gebaut hast. HACS liefert genau diese Datei aus.
+- **`dist/energy-cockpit-wekog.js` mit committen**, nachdem du gebaut hast. HACS liefert genau diese Datei aus.
 
 ## Versionen und Releases
 

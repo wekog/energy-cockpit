@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 0.52.1-wekog.2
+- Das Fork-Bundle, seine Kartentypen, Editoren und Browser-Speicherschlüssel verwenden eigene Namen. Original und Fork lassen sich als getrennte JavaScript-Module laden. Bestehende Fork-Dashboards benötigen eine Migration der Kartentypen und der Ressource.
+
 ## 0.52.1-wekog.1
 - Stabile Originalversion 0.52.1 übernommen und die Zeitraumnavigation mit dem gemeinsamen Messbeginn verbunden.
 

@@ -2,7 +2,7 @@
 <title>energy-cockpit Gruppen-Geraete ohne Namen (#151)</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #79 (consumer_groups[].entity mit Zeile "Rest"), #83 (secondary_name), #80 (forecast_swap) und #81 (Statistik: Batteriefarbe aus battery_charge).
    Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&case=gruppe|swap) */
@@ -20,7 +20,7 @@ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const tx=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
-const F='energy-cockpit-flow-card';
+const F='energy-cockpit-wekog-flow-card';
 async function run(){
   // #151: Gerät in einer Gruppe ohne eigenen Namen zeigt den Namen der Entität, nicht die ID
   const hx={'sensor.wm':{state:'250',attributes:{unit_of_measurement:'W',friendly_name:'Waschmaschine Keller'},last_updated:'x'}};

@@ -67,7 +67,7 @@ PV-Leistung plus Netzbezug an Z1 (Einspeisung zählt negativ). Hast du eine Batt
 ## Schritt 5: In der Karte eintragen
 
 ```yaml
-type: custom:energy-cockpit-flow-card
+type: custom:energy-cockpit-wekog-flow-card
 pv:
   entity: sensor.pv_leistung
 grid:
@@ -137,7 +137,7 @@ Meldet ein Sensor den Verbrauch **negativ**, setzt du bei diesem Verbraucher `in
 **Raum-Abrechnung (Energie, Kosten, eigener Tarif):**
 
 ```yaml
-type: custom:energy-cockpit-room-card
+type: custom:energy-cockpit-wekog-room-card
 price_ct: 34                       # allgemeiner Bezugspreis
 devices:
   - name: Wärmepumpe (Netzbezug)

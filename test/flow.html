@@ -4,7 +4,7 @@
 <body><div class="bar"><button onclick="setLang('de')">DE</button><button onclick="scen('sun')">Überschuss</button><button onclick="scen('night')">Nacht/Netzbezug</button><button onclick="scen('nobat')">Ohne Batterie</button><span id="info"></span></div>
 <div id="host"></div>
 <script>if(location.search.indexOf("shot")>=0){var st=document.createElement("style");st.textContent=".bar{display:none}";document.head.appendChild(st)}</script>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 const S=(state,attrs)=>({state:String(state),attributes:Object.assign({unit_of_measurement:'W'},attrs||{}),last_updated:'x'});
 const scenes={
@@ -21,7 +21,7 @@ const scenes={
 let hass={states:scenes.sun,language:'de',locale:{language:'de'},config:{currency:'EUR'},callApi:async()=>[]};
 const cfg={title:'',pv:{entity:'sensor.pv',daily:'sensor.pv_day'},grid:{entity:'sensor.grid',invert:false,daily_import:'sensor.imp_day',daily_export:'sensor.exp_day'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:7.5,reserve_soc:10},home:{entity:'sensor.home'},consumers:[{entity:'sensor.wp',name:'Wärmepumpe',icon:'mdi:heat-pump'}],grid_price:'input_number.price',feed_in:'input_number.feed',show_clock:true,surplus:{threshold:1500,delay:0},keep_awake:false};
 let card;
-function mount(c){const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-flow-card');card.setConfig(c);h.appendChild(card);card.hass=hass;}
+function mount(c){const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-wekog-flow-card');card.setConfig(c);h.appendChild(card);card.hass=hass;}
 function setLang(l){hass=Object.assign({},hass,{language:l,locale:{language:l}});mount(cfg);}
 function scen(n){hass=Object.assign({},hass,{states:scenes[n]});const c=JSON.parse(JSON.stringify(cfg));if(n==='nobat'){delete c.battery;delete c.grid_price;delete c.feed_in;}mount(c);}
 mount(cfg);

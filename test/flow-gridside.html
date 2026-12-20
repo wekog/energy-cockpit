@@ -2,7 +2,7 @@
 <title>energy-cockpit Netz-Kachel rechts (grid_side) Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft grid_side: right: Die Netz-Kachel steht rechts neben dem Haus (mit Batterie darüber), Solar links; ohne die Option bleibt alles wie bisher.
    Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (?w=Breite&bat=1&pv2=1&compact=immer) */
@@ -12,7 +12,7 @@ const hass={states:{'sensor.pv':S(300),'sensor.pv2':S(80),'sensor.grid':S(500),'
 const cfg=(o)=>Object.assign({pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},home:{entity:'sensor.grid'}},o||{});
 const BAT={battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:5}};
 const PV2={pv2:{entity:'sensor.pv2'}};
-function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const R=(e,s)=>{const x=q(e,s);return x?x.getBoundingClientRect():null;};

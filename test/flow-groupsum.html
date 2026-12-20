@@ -2,7 +2,7 @@
 <title>energy-cockpit Gesamtsensor je Gruppe, secondary_name, forecast_swap, Ersparnis</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft #79 (consumer_groups[].entity mit Zeile "Rest"), #83 (secondary_name), #80 (forecast_swap) und #81 (Statistik: Batteriefarbe aus battery_charge).
    Aufruf: ?test=1&still=1, ohne test zeigt die Seite die Karte (&case=gruppe|swap) */
@@ -20,7 +20,7 @@ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const tx=(e,s)=>{const x=q(e,s);return x?x.textContent.replace(/\s+/g,' ').trim():null;};
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};
-const F='energy-cockpit-flow-card';
+const F='energy-cockpit-wekog-flow-card';
 async function run(){
   // #79
   let e=mount(F,grp());await wait(800);
@@ -53,9 +53,9 @@ async function run(){
   e=mount(F,swap({forecast:'sensor.fcw'}));await wait(600);
   ok('forecast_swap mit Prognose in W: bleibt wie bisher',!!q(e,'[data-s="pv"]')&&!q(e,'[data-s="fc0"]'));
   // #81
-  const s=mount('energy-cockpit-stats-card',{colors:{battery_charge:'#22c55e'},pv_total:'sensor.dpv',grid_import_total:'sensor.dpv',grid_export_total:'sensor.dpv'});await wait(400);
+  const s=mount('energy-cockpit-wekog-stats-card',{colors:{battery_charge:'#22c55e'},pv_total:'sensor.dpv',grid_import_total:'sensor.dpv',grid_export_total:'sensor.dpv'});await wait(400);
   ok('Statistik: Batteriefarbe aus colors.battery_charge',/--bat:\s*34,\s*197,\s*94/.test(q(s,'.wrap').getAttribute('style')||''),q(s,'.wrap').getAttribute('style'));
-  const s2=mount('energy-cockpit-stats-card',{colors:{battery:'#ff0000',battery_charge:'#22c55e'},pv_total:'sensor.dpv',grid_import_total:'sensor.dpv',grid_export_total:'sensor.dpv'});await wait(400);
+  const s2=mount('energy-cockpit-wekog-stats-card',{colors:{battery:'#ff0000',battery_charge:'#22c55e'},pv_total:'sensor.dpv',grid_import_total:'sensor.dpv',grid_export_total:'sensor.dpv'});await wait(400);
   ok('Statistik: colors.battery hat Vorrang',/--bat:\s*255,\s*0,\s*0/.test(q(s2,'.wrap').getAttribute('style')||''),q(s2,'.wrap').getAttribute('style'));
   document.getElementById('res').textContent=(fail?fail+' FEHLER':'ALLE OK')+'\n'+lines.join('\n');
 }

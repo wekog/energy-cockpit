@@ -2,7 +2,7 @@
 <title>energy-cockpit Grundlast zum Durchschnittspreis Test</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{max-width:1200px;margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* Prüft die Grundlast-Kachel mit baseload_avg_price und hourly_pricing: Jahreskosten (st.glcost) und "100 W weniger" (st.gl100) zum einfachen Mittel der Stundenpreise
    der letzten 7 Tage statt zum Preis der laufenden Stunde. Zeittarif: 00–08 Uhr 6,6 ct, sonst 35,45 ct, heutiger Preis 35,45 ct.
@@ -60,7 +60,7 @@ const hass={states:{'sensor.pv':S(24000),'sensor.imp':S(7800),'sensor.impT':S(78
   });
   return r;}};
 const base={title:'Statistik',pv_total:'sensor.pv',grid_import_total:'sensor.imp',grid_export_total:'sensor.exp',home_power:'sensor.home',grid_price:'sensor.price',feed_in_ct:8,hourly_pricing:true,baseload_avg_price:true};
-function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
+function mount(c){const h=document.getElementById('host');h.innerHTML='';const e=document.createElement('energy-cockpit-wekog-stats-card');e.setConfig(JSON.parse(JSON.stringify(c)));h.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const lines=[];let fail=0;
 const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};

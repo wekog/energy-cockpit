@@ -4,7 +4,7 @@
 <body><div class="bar"><button onclick="noPrice()">Ohne Preis</button></div>
 <div id="host"></div>
 <script>if(location.search.indexOf("shot")>=0){var st=document.createElement("style");st.textContent=".bar{display:none}";document.head.appendChild(st)}</script>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 const S=(state,u)=>({state:String(state),attributes:{unit_of_measurement:u||'kWh'},last_updated:'x'});
 const states={'sensor.pv_total':S(15400),'sensor.imp_total':S(7800),'sensor.exp_total':S(9100),'sensor.chg_total':S(3300),'sensor.dis_total':S(3000),'sensor.pv_today':S(12.4),'sensor.imp_today':S(3.1),'sensor.exp_today':S(5.2),'sensor.chg_today':S(4.0),'sensor.dis_today':S(2.5),'sensor.bat_temp':S(22.5,'°C'),'input_number.price':S(0.34,'€/kWh'),'input_number.feed':S(0.08,'€/kWh'),'input_number.invest':S(18000,'€')};
@@ -18,7 +18,7 @@ const hass={states,language:'de',locale:{language:'de'},config:{currency:'EUR'},
   return r;}};
 const cfg={pv_total:'sensor.pv_total',grid_import_total:'sensor.imp_total',grid_export_total:'sensor.exp_total',battery_charge_total:'sensor.chg_total',battery_discharge_total:'sensor.dis_total',battery_capacity_kwh:7.5,battery_temp:'sensor.bat_temp',pv_today:'sensor.pv_today',import_today:'sensor.imp_today',export_today:'sensor.exp_today',charge_today:'sensor.chg_today',discharge_today:'sensor.dis_today',home_power:'sensor.pv_total',grid_price:'input_number.price',feed_in:'input_number.feed',investment:'input_number.invest'};
 let card;
-function mount(c){const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-stats-card');card.setConfig(c);h.appendChild(card);card.hass=hass;}
+function mount(c){const h=document.getElementById('host');h.innerHTML='';card=document.createElement('energy-cockpit-wekog-stats-card');card.setConfig(c);h.appendChild(card);card.hass=hass;}
 function noPrice(){const c=JSON.parse(JSON.stringify(cfg));delete c.grid_price;delete c.feed_in;mount(c);}
 // donut=1: Donut der Energiequellen (#128), donut=noprice ohne Preise (ohne Euro-Spalte)
 if (location.search.indexOf('donut') >= 0) { cfg.donut = true; if (location.search.indexOf('donut=noprice') >= 0) { delete cfg.grid_price; delete cfg.feed_in; } }

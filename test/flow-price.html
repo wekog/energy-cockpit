@@ -2,7 +2,7 @@
 <title>energy-cockpit Energiefluss: Strompreis je Stunde (price_chart, #110)</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui}#host{margin:0 auto;padding:8px}#res{white-space:pre-wrap;font:12px monospace;padding:8px}</style></head>
 <body><div id="host"></div><div id="res"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script><script src="_theme.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script><script src="_theme.js"></script>
 <script>
 /* price_chart (#110): Preisbalken für heute und morgen über dem Energiefluss. Vergangene Stunden aus der Statistik, laufende aus dem Sensor, kommende aus raw_today/raw_tomorrow.
    Aufruf: ?test=1, ohne test zeigt die Seite die Karte (&w=Breite, &style=3d, &notomorrow=1) */
@@ -18,7 +18,7 @@ const hass={states:{'sensor.pv':S(2300),'sensor.grid':S(400),'sensor.bat':S(0),'
   language:'de',locale:{language:'de'},config:{currency:'EUR'},
   callWS:async(m)=>{if(m.type!=='recorder/statistics_during_period')return {};wsCalls++;const r={};(m.statistic_ids||[]).forEach(id=>{if(id!=='sensor.preis')return;const out=[];for(let t=Date.parse(m.start_time);t+H<=Date.now();t+=H){const d=new Date(t);out.push({start:t,mean:priceAt(0,d.getHours()+0.5)});}r[id]=out;});return r;}};
 const base={fit_screen:false,pv:{entity:'sensor.pv'},grid:{entity:'sensor.grid'},battery:{power:'sensor.bat',soc:'sensor.soc',capacity_kwh:10},grid_price:'sensor.preis'};
-function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
+function mount(c,w){const host=document.getElementById('host');host.style.width=w+'px';host.innerHTML='';const e=document.createElement('energy-cockpit-wekog-flow-card');e.setConfig(JSON.parse(JSON.stringify(c)));host.appendChild(e);e.hass=hass;return e;}
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const q=(e,s)=>e.shadowRoot.querySelector(s);
 const lines=[];let fail=0;const ok=(n,v,x)=>{if(!v)fail++;lines.push((v?'OK   ':'FAIL ')+n+(x!==undefined?' -> '+x:''));};

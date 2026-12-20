@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>Energy-Cockpit Randfälle</title>
 <style>html,body{margin:0;background:#05070d;color:#e8eefc;font-family:system-ui;padding:12px}pre{white-space:pre-wrap}</style></head>
 <body><pre id="out">läuft …</pre><div id="host" style="max-width:1000px"></div>
-<script src="_icons.js"></script><script src="../dist/energy-cockpit.js"></script>
+<script src="_icons.js"></script><script src="../dist/energy-cockpit-wekog.js"></script>
 <script>
 const S = (state, attrs) => ({ state: String(state), attributes: Object.assign({}, attrs || {}), last_changed: new Date(Date.now() - 3600e3).toISOString(), last_updated: 'x' });
 const W = (v, u) => S(v, { unit_of_measurement: u || 'W' });
@@ -28,7 +28,7 @@ async function run(name, tag, config, states, opts) {
   if (card) card.remove();
 }
 (async () => {
-  const F = 'energy-cockpit-flow-card', D = 'energy-cockpit-devices-card', T = 'energy-cockpit-stats-card';
+  const F = 'energy-cockpit-wekog-flow-card', D = 'energy-cockpit-wekog-devices-card', T = 'energy-cockpit-wekog-stats-card';
   // Energiefluss
   await run('flow: nur Netz', F, { grid: { entity: 'sensor.g' } }, { 'sensor.g': W(1200) });
   await run('flow: nur PV', F, { pv: { entity: 'sensor.p' } }, { 'sensor.p': W(3.5, 'kW') });
